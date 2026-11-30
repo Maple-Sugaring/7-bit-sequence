@@ -36,14 +36,17 @@ Navigation (`Maple-Sugar-FE/src/routes/navigation.js`) shows an item when the ro
 | Nav label | Route | Capability | Admin | Student | MSS |
 | --- | --- | --- | :-: | :-: | :-: |
 | The Bush | `/dashboard` | `view_dashboard` | yes | yes | yes |
+| Map | `/map` | `view_dashboard` or `view_nodes` | yes | yes | yes |
 | Deploy | `/deploy` | `deploy_nodes` | yes | no | yes |
 | Schedule | `/schedule` | `view_schedule` | yes | yes | no |
 | Collection | `/collection` | `record_data` | yes | yes | no |
 | Sugar Woods | `/table` | `view_data_table` | yes | yes | yes |
 | Notifications | `/notifications` | `view_alerts` | yes | yes | no |
 | Admin | `/admin` | `manage_users` | yes | no | no |
+| Profile | `/profile` | none | yes | yes | yes |
+| Tutorials | `/tutorials` | `view_guides` | yes | yes | yes |
 
-Also routed: `/nodes/:nodeId` (a tree's detail page, `view_dashboard`), `/login`, `/auth/callback`. Legacy paths redirect (`/input` and `/record` to `/collection`, `/alerts` to `/notifications`, `/data` to `/table`, `/nodes` and `/deployed` to `/deploy`, `/schedule/manage` and `/schedule-admin` to `/schedule`, `/guides` to `/dashboard`).
+Also routed: `/nodes/:nodeId` (a tree's detail page, `view_dashboard`), `/feedback` (mock mode only), and the public `/`, `/login`, `/auth/callback`, `/privacy`. Legacy paths redirect (`/input` and `/record` to `/collection`, `/alerts` to `/notifications`, `/data` to `/table`, `/nodes` and `/deployed` to `/deploy`, `/schedule/manage` and `/schedule-admin` to `/schedule`, `/guides` to `/tutorials`).
 
 Since the first visible nav item is the landing page, Admin, Student, and MSS land on The Bush (`/dashboard`) in the current nav order.
 

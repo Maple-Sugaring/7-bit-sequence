@@ -77,7 +77,7 @@ pages/ -> services/ (hooks, orchestration) -> data/repositories -> data/apiClien
 business/ (roles, validation, sugar/yield rules)   context/ (auth)   hardware/ (Web Serial flasher)
 ```
 
-`VITE_API_MODE` (`http` or `mock`) is the only switch between the real API and the mock. Details in [frontend.md](frontend.md).
+`VITE_API_MODE` (`http`, `hybrid` or `mock`) is the only switch between the real API and the mock; `hybrid` sends auth, profile, notifications and schedule to the real API and keeps sensor data mock. Details in [frontend.md](frontend.md).
 
 ## Data flow for a sensor reading
 
