@@ -1,5 +1,7 @@
 # Data access layer
 
+[Backend reference](README.md) · [Schema](ddl.md) · [HTTP contract](api.md)
+
 `src/repositories/` is the only folder that writes SQL. `src/db/pool.js` owns the `pg` pool.
 
 ## Pool

@@ -1,8 +1,21 @@
 # Data definition
 
-Migrations in `migrations/` run once, in order, and are recorded in `schema_migrations`. This page is the schema after `008_three_trees.sql`, not a dump of each file.
+[Backend reference](README.md) · [Migrations](../migrations) · [Live and Test data](../../docs/backend.md#live-and-test-data)
+
+The [migration runner](../src/db/migrate.js) applies files in lexical filename order and records each in `schema_migrations`. Files can share a numeric prefix. The SQL is the authoritative schema.
 
 Identity columns are `integer generated always as identity` unless noted. Timestamps are `timestamptz`.
+
+## Later schema changes
+
+| Feature | Migrations |
+| --- | --- |
+| Refresh sessions, profile, and preferences | [Sessions](../migrations/009_sessions.sql) · [Email](../migrations/012_email_notifications.sql) · [Profile](../migrations/013_user_profile.sql) |
+| Provisioning, calibration, and device lifecycle | [Nodes](../migrations/010_node_deploy.sql) · [Gateways](../migrations/014_gateway_deploy.sql) · [Calibration](../migrations/016_calibration_commands.sql) · [Lifecycle](../migrations/019_sensor_lifecycle.sql) |
+| Alert escalation | [Escalation](../migrations/014_alert_escalation.sql) · [Recipient deliveries](../migrations/017_alert_escalation_email_deliveries.sql) |
+| Collections and ice reweigh | [Rounds and idempotency](../migrations/015_collection_rounds.sql) · [Submitted role](../migrations/018_collection_submitted_role.sql) · [History](../migrations/020_collection_history.sql) · [Before-ice weight](../migrations/026_collection_weight_before_ice.sql) · [Ice not reweighed](../migrations/027_collection_ice_not_reweighed.sql) |
+| Correction revisions and audit events | [Measurement corrections](../migrations/019_measurement_corrections.sql) |
+| Live/Test data and fixtures | [Site mode](../migrations/021_site_data_mode.sql) · [Charts](../migrations/022_test_chart_fixtures.sql) · [Alert scoping](../migrations/023_alert_data_mode.sql) · [Demo devices](../migrations/024_test_demo_data.sql) · [Demo history](../migrations/025_alpha_demo_history.sql) |
 
 ## People
 
@@ -57,7 +70,7 @@ Campus gateways: Alumni House Pi, Chabad House Pi, Red Barn Pi.
 
 ### `buckets`
 
-One bucket record per tree. `node_id`, `barcode_id` unique, `status`, `tare_weight` (lb), `capacity_liters` (37.85, the 10 gallon liquid line), `tree_species`.
+One bucket record per tree. `node_id`, `barcode_id` unique, `status`, `tare_weight` (lb), `capacity_liters` (legacy database metadata, separate from the [current validation thresholds](business.md#thresholdsjs)), `tree_species`.
 
 Net sap is `metrics.weight - tare_weight`.
 
@@ -76,7 +89,7 @@ A sensor or manual reading.
 | `temperature` | °F. Null on a Pi ingest. Air temperature comes from OpenWeather. |
 | `sugar_percent` | Brix. |
 | `weather_conditions` | Short label. |
-| `ice_present` | Frozen sap may weigh more than 10 gallons. |
+| `ice_present` | Frozen sap uses a higher validation limit. |
 | `fill_level_percent`, `sap_flow_rate_lph` | Legacy hardware columns. The app computes fill from weight. |
 | `corrected_at`, `corrected_by_user_id` | Set by `PATCH /metrics/:id`. A corrected row is never aggregated. |
 | `recorded_manually` | Sticky manual-source flag, retained when deleting an author detaches `recorded_by_user_id`. |

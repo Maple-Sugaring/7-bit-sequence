@@ -1,5 +1,7 @@
 # Load cell platforms
 
+[Field hardware guide](../../docs/hardware.md) · [Calibration workflow](../../docs/hardware.md#calibration-from-the-app)
+
 Two ground-standing platforms that weigh a 10-gallon sap bucket for the Heltec node. Design: [docs/superpowers/specs/2026-10-08-load-cell-platforms-design.md](../../docs/superpowers/specs/2026-10-08-load-cell-platforms-design.md).
 
 Each platform is two 12 × 12 in squares of 5/8 in plywood (painted on every face and edge), the printed parts below, and four tent stakes.

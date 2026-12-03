@@ -1,5 +1,7 @@
 # EC2 backup deployment (retired)
 
+See the [RLES deployment guide](../docs/deploy-rles.md) for the current field stack.
+
 The AWS deployment was fully removed on October 7, 2026. Its EC2 instance,
 EBS data, S3 backups and Terraform state, SSM parameters, and IAM resources were
 deleted. This Terraform remains as a manual backup deployment definition. To

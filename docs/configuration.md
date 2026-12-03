@@ -1,69 +1,44 @@
 # Configuration reference
 
-Never commit real secrets. `.env` is git-ignored (root and `Maple-Sugar-BE/.gitignore`). The API validates configuration at boot and refuses to start with a list of problems.
+[Local setup](setup-development.md) · [RLES host setup](../deploy/rit/README.md) · [Troubleshooting](troubleshooting.md)
 
-## API (`Maple-Sugar-BE/.env`, template `.env.example`)
+## API
 
-`npm run check-env` (and CI) fails if `src/config.js` and `.env.example` disagree.
+For local use, copy [the backend example](../Maple-Sugar-BE/.env.example) to `Maple-Sugar-BE/.env`. Existing process variables take precedence. RLES reads its host-owned `backend.env` through [the overlay](../deploy/rit/compose.rit.yml). Keep credentials in the deployment's environment files. `npm run check-env` checks the example against [the configuration loader](../Maple-Sugar-BE/src/config.js).
 
-| Variable | Required | Default | Purpose |
-| --- | --- | --- | --- |
-| `NODE_ENV` | no | `development` | `production` changes log level default. |
-| `PORT` | no | `3000` | Listen port. |
-| `LOG_LEVEL` | no | `info` in prod, `debug` otherwise | pino level. |
-| `DATABASE_URL` | yes | none | Postgres URL. Compose overrides it to the `db` service. |
-| `REDIS_URL` | no | none | Redis URL. Unset or down means no caching. Compose sets `redis://cache:6379`. |
-| `JWT_SECRET` | yes | none | Min 32 characters. Signs sessions and (via SHA-256) derives the key encrypting Google refresh tokens. Rotating it signs everyone out and makes stored Calendar tokens undecryptable. |
-| `SESSION_TTL_DAYS` | no | `7` | Session lifetime. |
-| `GOOGLE_CLIENT_ID` | yes | none | OAuth web client. |
-| `GOOGLE_CLIENT_SECRET` | yes | none | OAuth client secret. |
-| `PUBLIC_API_URL` | no | `http://localhost:5173/api` | Browser-facing API base. Builds redirect URIs `{url}/auth/google/callback` and `.../auth/google/calendar/callback`; must match Google Console exactly. No trailing slash. Docker: `http://localhost:8080/api`. |
-| `PUBLIC_WEB_URL` | no | `http://localhost:5173` | Where the browser goes after sign in; always allowed by CORS. |
-| `ALLOWED_EMAIL_DOMAINS` | no | empty (any) in code; `g.rit.edu,rit.edu` in the example | Comma-separated sign-in domains. |
-| `CORS_ORIGINS` | no | empty | Extra allowed origins. |
-| `OPENWEATHER_API_KEY` | no | none | Live weather. Without it `/weather/live` returns `Configured: false`. |
-| `SUGARBUSH_LATITUDE`, `SUGARBUSH_LONGITUDE` | no | `43.084`, `-77.680` | Weather location. |
-| `GATEWAY_INGEST_TOKEN` | no | none | Shared secret for `POST /ingest`. Unset means 503 and nothing is stored. Generate with `openssl rand -base64 32`. Must equal the Pi's value. |
-| `BOOTSTRAP_ADMIN_EMAILS` | no | empty | Created if missing and promoted to Admin (no expiry) on every API boot. Compose sets its own list for the `api` service, overriding the `.env` value. |
-| `SMTP_URL` | no | none | `smtp://user:password@host:587`. Blank keeps email off. |
-| `ALERT_FROM` | no | none | From address for alert mail. |
-| `ALERT_EMAILS` | no | empty | Comma-separated recipients. |
-| `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM` | no | none | Twilio SMS. Blank sid keeps texts off. |
-| `ALERT_SMS_TO` | no | empty | Comma-separated E.164 numbers. |
+| Variables | Defaults and use |
+| --- | --- |
+| `DATABASE_URL`, `REDIS_URL` | PostgreSQL is required. Redis is optional and enables caching. Compose supplies both container addresses. |
+| `NODE_ENV`, `PORT`, `TRUST_PROXY_HOPS`, `LOG_LEVEL` | Port `3000` and one trusted proxy hop by default. Log level defaults to `info` in production or `debug` otherwise. |
+| `JWT_SECRET` | Set a secret of at least 32 characters in production. Development has a throwaway fallback. The key signs access JWTs and derives the Calendar encryption key. Rotating it invalidates existing access JWTs and requires Calendar reconnection. |
+| `ACCESS_TOKEN_TTL_MINUTES`, `REFRESH_TOKEN_TTL_DAYS` | `15` minutes for `maple_session` and `30` days for the rotating `maple_refresh` cookie. The OAuth state cookie is `maple_oauth_state`. |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Required Google OAuth web client credentials. |
+| `PUBLIC_API_URL`, `PUBLIC_WEB_URL` | Browser-facing URLs. Code defaults to `http://localhost:5173/api` and `http://localhost:5173`. Local Compose uses port `8080`. Register `{PUBLIC_API_URL}/auth/google/callback` with the Google client. |
+| `ALLOWED_EMAIL_DOMAINS`, `CORS_ORIGINS` | Comma-separated domain allowlist and additional browser origins. The example allows `g.rit.edu` and `rit.edu`. An empty allowlist accepts any domain with an invited account. The public web origin is always allowed. |
+| `BOOTSTRAP_ADMIN_EMAILS` | Comma-separated emails promoted to Admin on boot. Base Compose provides a list. RLES takes its list from the host's backend env file. |
+| `OPENWEATHER_API_KEY`, `SUGARBUSH_LATITUDE`, `SUGARBUSH_LONGITUDE` | Optional live weather. Location defaults to `43.084`, `-77.680`. |
+| `GATEWAY_INGEST_TOKEN` | Shared credential for [sensor ingest](../Maple-Sugar-BE/docs/api.md#sensor-ingest). Match the Pi's value. A blank token disables ingest. |
+| `GMAIL_REFRESH_TOKEN`, `BREVO_API_KEY`, `MAIL_FROM`, `MAIL_FROM_NAME` | Configure Gmail API delivery or Brevo. Gmail takes precedence when configured. See [mail services](../Maple-Sugar-BE/docs/services.md#email-mailservice-notificationservice-shiftnotifications). |
+| `SMTP_URL`, `ALERT_FROM`, `ALERT_EMAILS` | SMTP fallback for critical alerts and additional alert recipients. |
+| `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM`, `ALERT_SMS_TO` | Optional critical-alert SMS. |
+| `ALERT_ESCALATION_MINUTES`, `SHIFT_REMINDER_HOURS` | Defaults to `30` minutes and `12` hours. Set escalation to `0` to disable it. |
+| `METRICS_RAW_RETENTION_DAYS` | Defaults to `400`. Set `0` to disable or use at least `30` days. See [retention](../Maple-Sugar-BE/docs/ddl.md#retention-and-aggregation-bru-007-migration-018). |
 
-Cookies: `maple_session` (session JWT) and `maple_oauth_state` (OAuth CSRF state), names fixed in `config.js`.
+## Frontend
 
-## Frontend (`Maple-Sugar-FE/.env.local`, template `.env.example`)
+Copy [the frontend example](../Maple-Sugar-FE/.env.example) to `Maple-Sugar-FE/.env.local` for Vite overrides.
 
-Only `VITE_*` variables reach the browser, and they are inlined at build time.
+| Variable | Use |
+| --- | --- |
+| `VITE_API_BASE_URL` | Public API prefix, default `/api`. |
+| `VITE_API_MODE` | Build-time transport, `http`, `mock`, or `hybrid`. The checked-in settings select `http`. See [data modes](frontend.md#data-modes). |
+| `API_UPSTREAM` | nginx runtime setting, default `http://api:3000`. |
+| `RLES_DEPLOY_SHA` | Web image build arg set by the RLES overlay for `/deployment.json`. |
 
-| Variable | Default | Purpose |
-| --- | --- | --- |
-| `VITE_API_BASE_URL` | `/api` | API prefix used by `httpTransport`. |
-| `VITE_API_MODE` | `mock` if unset, `http` in `.env.example` and the tracked `.env` | `http` real API, `mock` in-memory fixtures plus mock login buttons. |
-| `API_UPSTREAM` | `http://api:3000` | Container only, read by nginx at start. Not a Vite variable. |
+## Raspberry Pi gateway
 
-Docker build args for the `web` image (`docker-compose.yml`): `VITE_API_BASE_URL=/api`, `VITE_API_MODE=http`.
+Copy [the Pi example](../gateway/raspberry-pi/config.example.env) to `gateway/raspberry-pi/.env` and follow [Pi setup](../gateway/raspberry-pi/README.md). Set serial port and baud via `GATEWAY_SERIAL` and `GATEWAY_BAUD`. `DASHBOARD_HOST` and `DASHBOARD_PORT` control the diagnostics page. Enable `FORWARD_TO_SERVER` after verifying local packets and setting `GATEWAY_CODE`, `MAPLE_API_URL` and `GATEWAY_INGEST_TOKEN`.
 
-## Raspberry Pi gateway (`gateway/raspberry-pi/.env`)
+## Workflow configuration
 
-See the table in [hardware.md](hardware.md#raspberry-pi-gateway): `GATEWAY_SERIAL`, `GATEWAY_BAUD`, `DASHBOARD_HOST`, `DASHBOARD_PORT`, `FORWARD_TO_SERVER`, `GATEWAY_CODE`, `MAPLE_API_URL`, `GATEWAY_INGEST_TOKEN`.
-
-## Docker Compose (`docker-compose.yml`)
-
-| Service | Image or build | Notes |
-| --- | --- | --- |
-| `db` | `postgres:17-alpine` pinned by digest | User/password/db `maple`/`maple`/`maple_sugaring` (local-only credentials, not exposed to the host), volume `postgres_data`, 512 MB, 1 CPU. |
-| `cache` | `redis:7-alpine` pinned by digest | 128 MB, 0.5 CPU. |
-| `api` | `./Maple-Sugar-BE` | Requires `Maple-Sugar-BE/.env`. Exposes 3000 to the network only. Health check on `/health`. 512 MB, 1 CPU. |
-| `web` | `./Maple-Sugar-FE` | Publishes `8080:80`. Waits for `api` to be healthy. 128 MB, 0.5 CPU. |
-
-## CI and notifications
-
-| Setting | Where | Purpose |
-| --- | --- | --- |
-| `DISCORD_WEBHOOK_URL` | GitHub repository secret | Webhook for the main-push notification. Treat as a secret. |
-
-## Other fixed constants
-
-Sugar and bucket thresholds are in `Maple-Sugar-BE/src/business/thresholds.js` (mirrored in the frontend); see `Maple-Sugar-BE/docs/business.md`. Node offline threshold: `STALE_AFTER_MINUTES = 45`.
+See [operations](operations.md#ci) for workflow entry points and [Discord setup](../.github/discord-notifications.md) for the `DISCORD_WEBHOOK_URL` repository secret.
