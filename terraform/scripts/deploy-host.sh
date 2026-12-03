@@ -4,6 +4,7 @@ umask 077
 exec 9>/opt/maple/deploy.lock
 flock -n 9 || { echo 'Another application deployment is running'; exit 1; }
 [ -f /opt/maple/config/bootstrap-complete ] || { echo 'Instance bootstrap has not completed'; exit 1; }
+# shellcheck source=/dev/null
 source /opt/maple/config/host.env
 bucket=$1
 key=$2

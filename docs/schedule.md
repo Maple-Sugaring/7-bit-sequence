@@ -21,7 +21,8 @@ sequenceDiagram
   Admin->>API: POST /schedule/slots (open shift, or with UserID to assign now)
   Student->>API: GET /schedule/availability (free 2h windows via free/busy)
   Student->>API: POST /schedule/slots/:id/claim-time {Starts_At, Ends_At}
-  API->>Google: create calendar event (after responding; failures are warnings)
+  API->>Google: Sync the event after saving the claim
+  API-->>Student: Return the claimed shift
   Student->>API: POST /schedule/slots/:id/withdraw
 ```
 
@@ -34,22 +35,19 @@ Alert link: `alertSchedule.js` maps an alert type to a task (battery to Battery 
 ## Rules (`business/availability.js`, `America/New_York`)
 
 - Suggested windows: 8-10, 10-12, 12-14, 14-16, 16-18 for the next 7 days, skipping Google busy time and anything starting within 30 minutes.
-- A window a student types must be 30 minutes to 6 hours, in the future, within three weeks, and not overlap a busy block.
+- The claim-time route rechecks Google free/busy and requires a current suggested window. The start must be within one minute of the suggestion, and the end must be within one minute of the suggested end.
 - Overlap with another shift for the same student rolls the new slot back.
 - Students can only sign themselves up; claiming requires the slot to already have times (or use `claim-time`).
 - A claimed time needs a Calendar connection; otherwise the API returns 409 `CALENDAR_REQUIRED`.
 
 ## Google Calendar
 
-Sign-in requests Calendar in the same OAuth handshake; an incremental consent step exists at `GET /auth/google/calendar`. Scopes: `calendar.events` and `calendar.freebusy`. The refresh token is stored encrypted in `users.google_refresh_token`. `DELETE /auth/calendar` drops it. After connecting, `backfillUserCalendar` copies upcoming claimed shifts. Calendar sync never blocks or undoes a shift.
+Sign-in requests Calendar in the same OAuth handshake; an incremental consent step exists at `GET /auth/google/calendar`. Scopes: `calendar.events` and `calendar.freebusy`. The refresh token is stored encrypted in `users.google_refresh_token`. `DELETE /auth/calendar` drops it. After connecting, `backfillUserCalendar` copies upcoming claimed shifts. The API saves the assignment before attempting Calendar sync. A Calendar sync failure is logged without rolling back the assignment.
 
-Register both redirect URIs with Google: `{PUBLIC_API_URL}/auth/google/callback` and `{PUBLIC_API_URL}/auth/google/calendar/callback`.
+Register `{PUBLIC_API_URL}/auth/google/callback` with Google. Sign-in and the Calendar connection use that callback. See [OAuth configuration](configuration.md).
 
 ## API summary
 
-See `Maple-Sugar-BE/docs/api.md#schedule`. Capabilities: `view_schedule` (list, availability), `claim_shift` (signup, withdraw, claim-time), `manage_schedule` (create, patch, delete).
+See the [schedule API reference](../Maple-Sugar-BE/docs/api.md#schedule). Capabilities: `view_schedule` (list, availability), `claim_shift` (signup, withdraw, claim-time), `manage_schedule` (create, patch, delete).
 
-## Open items
-
-- Course rule says students claiming a shift need instructor approval (`business.md`). The code signs a student up immediately on claim. **TODO** confirm whether an approval step is still wanted.
-- The commit "schedule polish" (#26) changed the schedule UI and `calendarService`; see [CHANGELOG.md](CHANGELOG.md).
+A successful claim adds the student immediately. The Calendar event is synchronized separately.

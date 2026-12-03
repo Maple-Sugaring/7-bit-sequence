@@ -1,12 +1,14 @@
 # Hybrid sponsor demo
 
+[Demo mode guide](../../DEMO.md) · [Frontend transports](../../docs/frontend.md#data-modes) · [Configuration](../../docs/configuration.md)
+
 Sensor screens (The Bush, Sugar Woods, alerts, Deploy) run on mock data. Sign-in, the
 schedule, Google Calendar and email use the real API, so claiming a shift puts an
 event on your Google Calendar and emails you.
 
 ## One-time setup
 1. `Maple-Sugar-BE/.env` needs real values for `JWT_SECRET`, `GOOGLE_CLIENT_ID`,
-   `GOOGLE_CLIENT_SECRET`, `BREVO_API_KEY` and `MAIL_FROM` (a Brevo-verified sender).
+   and `GOOGLE_CLIENT_SECRET`. Configure a [mail provider](../../docs/configuration.md#api) if the demo needs email delivery.
 2. In Google Cloud Console, add this redirect URI to the OAuth client:
    `http://localhost:8082/api/auth/google/callback`
    (Calendar API enabled; scopes `calendar.events` and `calendar.freebusy` on the consent screen.)

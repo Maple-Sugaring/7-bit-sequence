@@ -2,7 +2,7 @@ import js from '@eslint/js';
 import globals from 'globals';
 
 export default [
-  { ignores: ['node_modules', 'coverage', 'scripts'] },
+  { ignores: ['node_modules', 'coverage'] },
   js.configs.recommended,
   {
     files: ['**/*.js'],
@@ -18,5 +18,9 @@ export default [
       'prefer-const': 'error',
       'object-shorthand': 'error',
     },
+  },
+  {
+    files: ['scripts/**/*.js'],
+    rules: { 'no-console': 'off' },
   },
 ];

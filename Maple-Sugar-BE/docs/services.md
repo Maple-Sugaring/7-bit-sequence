@@ -1,5 +1,7 @@
 # Service layer
 
+[Backend reference](README.md) · [Data flow](../../docs/architecture.md) · [HTTP API](api.md)
+
 `src/services/` is for use cases that are more than one SQL statement, or that call Google or OpenWeather. Routes stay thin: parse, authorize, call, respond.
 
 ## `authService`
@@ -14,13 +16,21 @@
 
 `loadSessionUser` re-reads the user on every authenticated request so a deactivated account stops working before the JWT expires.
 
+## `sessionService`
+
+Issues hashed refresh credentials in PostgreSQL alongside short-lived access JWTs. Refresh rotates the token. Logout can revoke one session or all sessions. See [HTTP auth](api.md#auth).
+
+## `collectionsService`
+
+Writes a tree's reading, collection log and journal entry and resolves collection alerts in one transaction. `Client_Ref` makes retries safe. See [collection payloads](api.md#collection).
+
 ## `metricsService`
 
 `listMetrics` is a cached read.
 
 `createMetric` validates with `business/validation.js`, confirms the node exists, inserts the row with the session user id, then `deriveAlerts`. Alert failures are logged and do not roll back the reading.
 
-`updateMetric` re-validates the merged row. `NodeID` is not writable. It stamps `corrected_at` and `corrected_by_user_id`.
+`updateMetric` re-validates the merged row. `NodeID` is not writable. It checks the revision, records the reason and editor, increments the revision, and appends an audit event.
 
 `listMetrics` returns raw rows and hourly aggregates merged newest first, read in one repeatable-read snapshot so concurrent compaction cannot duplicate samples. `rollupMetrics` returns weighted averages per local period over both, keeping the two occurrences of a fall-back hour separate.
 

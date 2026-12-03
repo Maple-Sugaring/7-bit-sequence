@@ -4,7 +4,7 @@
 
 | Tool | Needed for |
 | --- | --- |
-| Node.js 22+ and npm | Frontend and backend (`engines.node >= 22` in `Maple-Sugar-BE/package.json`; Dockerfiles use `node:22-alpine`). |
+| Node.js 22.13+ on the 22 line, or Node.js 24+, and npm | Frontend and backend (`engines.node >= 22` in `Maple-Sugar-BE/package.json`; Dockerfiles use `node:22-alpine`). |
 | Docker Desktop | The full compose stack. |
 | PostgreSQL (database `maple_sugaring`) | Local API without Docker. |
 | Redis | Optional. The API runs without it. |
@@ -20,7 +20,7 @@ No database, Redis, or Google credentials.
 cd Maple-Sugar-FE
 cp .env.example .env.local
 # edit .env.local:  VITE_API_MODE=mock
-npm install
+npm ci
 npm run dev          # http://localhost:5173
 ```
 
@@ -38,14 +38,14 @@ Note: `Maple-Sugar-FE/.env` is tracked in git and sets `VITE_API_MODE=http`. `.e
    cp .env.example .env
    ```
 
-   Set at least `DATABASE_URL`, `JWT_SECRET` (32+ chars, for example `openssl rand -base64 48`), `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`. For the Vite dev server set `PUBLIC_API_URL=http://localhost:5173/api` and `PUBLIC_WEB_URL=http://localhost:5173`. Full list in [configuration.md](configuration.md).
+   Set `DATABASE_URL` to your local server (the example uses the Docker service `db`). Set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`. A blank `JWT_SECRET` uses the development fallback. For the Vite dev server set `PUBLIC_API_URL=http://localhost:5173/api` and `PUBLIC_WEB_URL=http://localhost:5173`. Full list in [configuration.md](configuration.md).
 
-3. Google Cloud Console: register the redirect URIs `http://localhost:5173/api/auth/google/callback` and `http://localhost:5173/api/auth/google/calendar/callback`. Enable the Google Calendar API and the scopes `calendar.events` and `calendar.freebusy` if you want shift sync.
+3. Google Cloud Console: register `http://localhost:5173/api/auth/google/callback`. Enable the Google Calendar API and the scopes `calendar.events` and `calendar.freebusy` if you want shift sync.
 4. Add your email to `BOOTSTRAP_ADMIN_EMAILS` so you can sign in (there is no self signup; an invite must exist).
 5. Start the API (migrations run on boot):
 
    ```bash
-   npm install
+   npm ci
    npm run dev          # http://localhost:3000, GET /health
    ```
 
@@ -54,20 +54,20 @@ Note: `Maple-Sugar-FE/.env` is tracked in git and sets `VITE_API_MODE=http`. `.e
    ```bash
    cd ../Maple-Sugar-FE
    cp .env.example .env.local     # VITE_API_BASE_URL=/api, VITE_API_MODE=http
-   npm install
+   npm ci
    npm run dev
    ```
 
 Vite proxies `/api` to `http://127.0.0.1:3000` and strips the prefix.
 
-## Option 3: Docker Compose (production-like)
+## Option 3: Docker Compose
 
 ```bash
 cp Maple-Sugar-BE/.env.example Maple-Sugar-BE/.env   # then fill it in
 docker compose up --build
 ```
 
-Open `http://localhost:8080`. For this stack set in `Maple-Sugar-BE/.env`: `PUBLIC_API_URL=http://localhost:8080/api` and `PUBLIC_WEB_URL=http://localhost:8080`, and register `http://localhost:8080/api/auth/google/callback` (and the calendar callback) with Google. Compose overrides `DATABASE_URL`, `REDIS_URL`, `NODE_ENV`, `PORT`, and `BOOTSTRAP_ADMIN_EMAILS` for the `api` service. See [operations.md](operations.md).
+Open `http://localhost:8080` and register `http://localhost:8080/api/auth/google/callback` with Google. Compose supplies the default public URLs and database/Redis addresses. To change the public URLs, set `PUBLIC_API_URL` and `PUBLIC_WEB_URL` in the shell or root Compose `.env`. The `api` service sets its own `BOOTSTRAP_ADMIN_EMAILS` in [docker-compose.yml](../docker-compose.yml). For RLES, use the [deployment guide](deploy-rles.md).
 
 VITE values are baked in at image build time. After changing `VITE_*` rebuild: `docker compose build web`.
 
@@ -89,8 +89,4 @@ VITE values are baked in at image build time. After changing `VITE_*` rebuild: `
 | | `npm run smoke` | `scripts/smoke.js` with `.env.test`. |
 | | `npm run check-ingest [-- <baseUrl>]` | Posts one sample to a running API and reads it back (needs `GATEWAY_INGEST_TOKEN` and `JWT_SECRET` in `.env`). Defaults to `http://localhost:8080/api`. |
 
-Tests need no Postgres, Redis, or Google (`test/env.js` sets fake values). Details: `Maple-Sugar-BE/docs/testing.md`.
-
-## Previewing in Claude Code
-
-`.claude/launch.json` (untracked) defines `frontend-mock`: Vite with `VITE_API_MODE=mock` on port 5174. Its paths are absolute to one machine; adjust before reuse.
+The default test commands need no PostgreSQL, Redis or Google account. See [backend testing](../Maple-Sugar-BE/docs/testing.md) for the opt-in PostgreSQL integration suite. See [hardware](hardware.md) and [Pi gateway setup](../gateway/raspberry-pi/README.md) for their checks.

@@ -1,5 +1,7 @@
 # Hardware: Heltec firmware and Raspberry Pi gateway
 
+[Docs index](README.md) · [Telemetry flow](architecture.md#data-flow-for-a-sensor-reading) · [Load cell platforms](../hardware/platforms/README.md) · [Pi setup](../gateway/raspberry-pi/README.md)
+
 This is not LoRaWAN. Raw LoRa point to point with RadioLib.
 
 ```
@@ -153,7 +155,7 @@ cd ../heltec-v3-gateway
 pio run -e gateway -t upload      # leave plugged into the Pi
 ```
 
-The root `README.md` still describes dummy sap readings (a quarter gallon per packet at 8.34 lb per gallon). The current node firmware reads the real load cell; see [HANDOFF.md](HANDOFF.md#known-documentation-drift).
+For browser provisioning and firmware publishing, follow the [Deploy page and Heltec flasher](deploy-and-flasher.md) guide.
 
 ## Raspberry Pi gateway
 
@@ -199,7 +201,7 @@ Proof the link works: the page shows "Link up" and the node codes. The Pi does n
 
 ## Ingest contract (what the Pi posts)
 
-See `Maple-Sugar-BE/docs/api.md#sensor-ingest`. Summary: `POST /ingest` with `X-Gateway-Token`; body is one reading or `Readings` (max 32) plus `Gateway_Code`; weight is gross pounds; air temperature is ignored; response includes `Accepted` (with `Desired_Interval_Seconds`) and `Rejected`; duplicate node plus timestamp returns the existing row. A `Fault` of `load-cell`, `unstable`, `reversed`, or `untared` raises an alert instead of storing a weight (`business/alerting.js` `alertForFault`). If Postgres is unreachable the API answers 202 `Buffered: true` and replays later.
+See [Sensor ingest API](../Maple-Sugar-BE/docs/api.md#sensor-ingest). Summary: `POST /ingest` with `X-Gateway-Token`; body is one reading or `Readings` (max 32) plus `Gateway_Code`; weight is gross pounds; air temperature is ignored; response includes `Accepted` (with `Desired_Interval_Seconds`) and `Rejected`; duplicate node plus timestamp returns the existing row. A `Fault` of `load-cell`, `unstable`, `reversed`, or `untared` raises an alert instead of storing a weight (`business/alerting.js` `alertForFault`). If Postgres is unreachable the API answers 202 `Buffered: true` and replays later.
 
 ## Deployment notes
 

@@ -1,20 +1,14 @@
 # Business layer
 
+[Backend reference](README.md) · [Role matrix](../../docs/roles-and-logins.md#roles) · [Frontend rules](../../docs/frontend.md)
+
 `src/business/` is pure domain code. It does not import Express, `pg`, or Google. The React app keeps parallel copies of the numbers that the UI must judge without a round trip (`permissions`, sugar bands, bucket capacity). If a constant changes, change both.
 
 ## `permissions.js`
 
 Roles: Admin, Student, and MSS, keyed by `roles.id` 1, 2, and 3.
 
-Admins are the instructors of the maple sugaring course at RIT. They are allowed to create users and assign shifts. It is the responsibility of admins to ensure that students in the maple sugaring class and MSS have accounts to use. Admin accounts do not expire.
-
-Students are students enrolled in the maple sugaring course at RIT. They can see the dashboard, record data, export data, receive alerts, and view the schedule. They can also claim shifts, but the instructor will have to approve it before it can be added to the schedule. Student accounts will automatically deactivate (120?) days after creation.
-
-MSS members are members of the Maple Sugaring Society at RIT. MSS accounts are designed to be "view only" for the data. They can see the dashboard and export data, but they cannot record data, view the schedule, or take any shifts. MSS accounts will automatically deactivate (1 year?) after creation.
-
-`isAccountUsable` is false when `Is_Active` is false or `Account_Expiry` is in the past. Null expiry does not expire. When an account expires, the account is locked and is no longer listed as an active user. This is to ensure that there is not a huge backlog of unused accounts and that the application will only show active users to the instructor.
-
-Capabilities are listed in [api.md](api.md). `can(role, capability)` is what route guards call.
+Admins provision accounts and manage shifts and device recovery. Students can record data, see alerts, and claim shifts directly. MSS members can review and export readings and use Deploy. A user can authenticate when their account is active and their optional expiry timestamp is still valid. See [roles and logins](../../docs/roles-and-logins.md).
 
 ## `season.js`
 
@@ -29,20 +23,20 @@ Capabilities are listed in [api.md](api.md). `can(role, capability)` is what rou
 | `CRITICAL_EXPOSURE_HOURS` | 4 | Hours above 40°F before a Spoilage alert. |
 | `FINISHED_SUGAR_PERCENT` | 66.9 | Finished syrup. |
 | `RAW_SAP_MIN_PERCENT` / `MAX` | 0.5 / 12 | Reject outside this. |
-| `BUCKET_CAPACITY_GALLONS` | 10 | Liquid line. |
-| `ICE_CAPACITY_GALLONS` | 14 | Allowed when `Ice_Present` is set. |
-| `LB_PER_GALLON` | 8.6 | |
-| `FULL_MARGIN_LB` | 4 | Net weight within this of the liquid line counts as full. |
+| `BUCKET_CAPACITY_GALLONS` | 5 | Liquid line. |
+| `ICE_CAPACITY_GALLONS` | 6 | Allowed when `Ice_Present` is set. |
+| `LB_PER_GALLON` | 8.34 | |
+| `FULL_MARGIN_LB` | 10 | Net weight within this of the liquid line counts as full. |
 | `MIN_TEMPERATURE_F` / `MAX` | -30 / 90 | Reject outside this on a manual reading. |
 | `LOW_BATTERY_PERCENT` | 20 | |
 
-`BUCKET_CAPACITY_LB` is `10 * 8.6`.
+`BUCKET_CAPACITY_LB` is `5 * 8.34` (41.7 lb net).
 
 ## `validation.js`
 
 `validateReading` returns `{ errors, isValid }`. Errors block the write. The UI may also show warnings (typical sugar band); the API does not reject those.
 
-Weight is gross pounds. Without ice, weight above the liquid cap plus 8 lb is rejected. With ice, the ceiling is the 14 gallon cap plus 8 lb. Sugar must fall between 0.5% and 12%. Readings cannot be timestamped in the future (one minute of clock skew is allowed).
+Weight is gross pounds. Without ice, weight above the liquid cap plus 8 lb is rejected. With ice, the ceiling is the 6 gallon cap plus 8 lb. Sugar must fall between 0.5% and 12%. Readings cannot be timestamped in the future (one minute of clock skew is allowed).
 
 `validateCollectionLog` requires a node, a bucket, and a positive volume.
 
@@ -51,7 +45,7 @@ Weight is gross pounds. Without ice, weight above the liquid cap plus 8 lb is re
 `deriveAlerts({ reading, history, tareWeight })` returns alert candidates. It does not write them.
 
 - Spoilage: temperature above 40°F and `hoursAboveThreshold` of the recent history is at least 4 hours. A single warm afternoon does not alert.
-- Full Bucket: net weight within 4 lb of 86 lb. The message is in gallons. Ice is called out when tagged, because the bucket can sit above 10 gallons.
+- Full Bucket occurs when net weight is within 10 lb of the 41.7 lb liquid line or above it.
 - Tipped: gross weight under half the tare.
 
 `metricsService` skips a type that is already open on that node.
@@ -88,4 +82,4 @@ Sugarbush clock is `America/New_York`.
 
 ## Hardware placement (operational, not a function)
 
-One hub, indoors, near a window and a power outlet. One tracked node at each of the three sites above. Nodes cache readings on the device when the link drops; Postgres is the store the API reads. Export from Sugar Woods is the path out to another archive.
+One hub, indoors, near a window and a power outlet. One tracked node at each of the three sites above. PostgreSQL is the system of record. See the [hardware guide](../../docs/hardware.md) for Pi forwarding and retries. Export from Sugar Woods is the path out to another archive.

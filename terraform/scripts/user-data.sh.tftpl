@@ -11,7 +11,7 @@ install -d /srv/maple
 
 # Nitro exposes the separately attached EBS device by its volume serial.
 device=/dev/disk/by-id/nvme-Amazon_Elastic_Block_Store_${volume_id}
-for attempt in $(seq 1 120); do
+for _ in $(seq 1 120); do
   [ -b "$device" ] && break
   sleep 5
 done

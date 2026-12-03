@@ -1,5 +1,7 @@
 # Gate review demo (15 minutes)
 
+This script records the earlier 15-minute gate review. Use [current demo setup](../DEMO.md) and [frontend routes](frontend.md#pages) to prepare a new demonstration.
+
 A scripted walkthrough of the MVP features that work today. Scope comes from the GR2 status sheet ("7 Bit Sequence — GR2 Requirements and Implementation Status", MVP Coverage tab, 2026-10-22) and the closed GitHub issues. Of 47 baseline MVP requirements: 2 verified on the deployed site, 19 implemented on main, 1 on a branch, 12 partial, 13 missing. The demo shows the first group live and says plainly what is partial or missing (last segment).
 
 Requirement keys in brackets (`B5`) are the trace keys from that sheet.
