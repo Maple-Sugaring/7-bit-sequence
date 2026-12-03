@@ -73,4 +73,4 @@ The transport selector accesses [`setAuthToken`](../Maple-Sugar-FE/src/data/apiC
 
 ## Lint cleanup
 
-The Python notifier computed a compare URL it never sent. The CAD tray builder unpacked an unused height, and the Terraform user-data retry loop assigned an unused counter. The patch removes or discards those local values. The modules, dependencies, public endpoints, migrations, and export candidates listed above remain available.
+The Python notifier computed a compare URL it never sent. The CAD tray builder unpacked an unused height, and the deployment retry loops assigned unused counters. The patch removes or discards those local values. The modules, dependencies, public endpoints, migrations, and export candidates listed above remain available.
