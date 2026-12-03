@@ -1,5 +1,7 @@
 # Deploy page and Heltec flasher
 
+[Hardware](hardware.md) · [Pi gateway](../gateway/raspberry-pi/README.md) · [Node API](../Maple-Sugar-BE/docs/api.md#nodes)
+
 The Deploy page (`/deploy`, nav label "Deploy") is where a gateway is registered, a tree (node) is added, and a Heltec board is flashed from the browser. Code: `Maple-Sugar-FE/src/pages/DeployPage.jsx` and `Maple-Sugar-FE/src/hardware/heltecFlash.js`. Requires the `deploy_nodes` capability (Admin and MSS). Flashing needs Chrome or Edge (Web Serial).
 
 ## Workflow
@@ -19,7 +21,7 @@ flowchart TD
 A stepper ("Register gateway", "Add node", ...) guides first-time setup. The "Add node" button is disabled until at least one gateway exists.
 
 1. **Register a gateway.** Gateway code (letters, numbers, `-`, `_`, up to 50 characters) and a label. The code must equal `GATEWAY_CODE` on the Pi (default `GW-ALUMNI`).
-2. **Add a node.** Fields: tree name, stand (`Alumni House`, `Chabad House`, `Red Barn`), gateway, latitude/longitude ("Use this location" uses the browser's geolocation), minutes between packets (1 to 1440), empty bucket weight in lb (default 2.5, used as tare), optional RF tag and notes. The API creates the node with the next free `NODE-nnn` code (for example `NODE-003`) and a bucket (`BKT-nnn` barcode by default).
+2. **Add a node.** Fields: tree name, stand (`Alumni House`, `Chabad House`, `Red Barn`), gateway, latitude/longitude ("Use this location" uses the browser's geolocation), packet interval (10 seconds to 24 hours), empty bucket weight in lb (default 2.5, used as tare), optional RF tag and notes. The API creates the node with the next free `NODE-nnn` code (for example `NODE-003`) and a bucket (`BKT-nnn` barcode by default).
 3. **Flash.** After saving, the Flash dialog opens. It can also be reopened later from the node's menu or via deep link.
 4. **Tare.** After flashing, hold the PRG button for 3 seconds with an empty platform.
 5. Editing a node can change name, stand, location, RF tag, notes, gateway, and interval. Removing a node deletes its readings and alerts; the board keeps its firmware until cleared ("Clear the board").
@@ -43,7 +45,7 @@ Node status chips: 0 Offline, 1 Online, 2 Degraded, 3 Maintenance.
 2. `stampNodeCode` appends a 32-byte block at `0x670000` (unused SPIFFS area): the magic `MAPLEID1` followed by the node code (max 16 characters). The app image is not modified, so its checksum stays valid. At boot the firmware reads this block and uses it as its identity (`loadProvision` in the node firmware).
 3. `flashHeltec` uses `esptool-js` (`ESPLoader`, `Transport`) at 115200 baud, flash size 8MB, mode `dio`, frequency 80m, compressed, no full erase, then `hard_reset`. It connects once; repeated USB resets crash Chrome on macOS per the code comments.
 4. `eraseHeltec` erases the whole flash (firmware and stored node code).
-5. Serial helpers `nameHeltec`, `provisionCommand`, `factoryCommand`, `writeSerialCommand` send `PROVISION {...}`, `FACTORY`, and read `PROVISIONED` or `CLEARED`. The current Deploy page flow flashes with the code stamped in the image; the `PROVISION`/`FACTORY` helpers are exported and tested (`test/heltecFlash.test.js`) but check `DeployPage.jsx` before relying on them (**TODO**: confirm whether any UI path still calls `nameHeltec`).
+5. Firmware also supports the `PROVISION` and `FACTORY` serial console commands for bench use. Deploy stamps an identity when flashing and uses a full erase for **Clear the board**.
 
 Bootloader tip shown in errors: hold PRG, tap RST, release PRG, then press Flash once.
 
@@ -57,7 +59,7 @@ These binaries are committed build outputs of the PlatformIO `field` environment
 firmware/heltec-v3-node/scripts/publish-web-flasher.sh
 ```
 
-The script runs the native unit tests and builds `field`. It copies `bootloader.bin`, `partitions.bin` and `firmware.bin` from `.pio/build/field/`, and `boot_app0.bin` from the Arduino core's `tools/partitions/`. It then rewrites `manifest.json` with `"version": "<FW_VERSION> field"` (`FW_VERSION` is in `src/config.h`). Commit the five files. Library and platform versions are pinned in `platformio.ini`, so the same commit rebuilds the same image. The `field` environment's `NODE_CODE` is the placeholder `MAPLENODE00000000` and its packet interval defaults to 20 s; flashing never touches `0x670000` or NVS, so a reflashed board keeps its code and calibration.
+The script runs the native unit tests and builds `field`. It copies `bootloader.bin`, `partitions.bin` and `firmware.bin` from `.pio/build/field/`, and `boot_app0.bin` from the Arduino core's `tools/partitions/`. It then rewrites `manifest.json` with `"version": "<FW_VERSION> field"` (`FW_VERSION` is in `src/config.h`). Commit the five files. Library and platform versions are pinned in `platformio.ini`, so the same commit rebuilds the same image. The `field` environment's `NODE_CODE` is the placeholder `MAPLENODE00000000` and its packet interval defaults to 20 s; the browser writes the selected identity at `0x670000` and leaves NVS calibration intact during an ordinary flash. Clearing flash erases both.
 
 ## Server-side routes used
 

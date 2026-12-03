@@ -1,6 +1,8 @@
 # Testing
 
-The suite checks domain rules, authorization, and the nginx edge. It does not need Postgres, Redis, or a live Google account. HTTP tests stand up the Express app with the database calls replaced, and the load tests stand up their own replicas.
+[Backend reference](README.md) · [Development checks](../../docs/setup-development.md#commands)
+
+The default suite checks domain rules, authorization, and the nginx edge without a running PostgreSQL, Redis, or Google account. [Retention integration tests](#retention-and-hourly-aggregates-bru-007) accept a disposable PostgreSQL database. HTTP tests stand up the Express app with the database calls replaced, and the load tests stand up their own replicas.
 
 ```
 cd Maple-Sugar-BE && npm test
@@ -35,7 +37,7 @@ A season is named for the year it runs in. July and later belong to the next sea
 | Sugar 0.2% | — | Classified implausible |
 | Sugar `"nope"` or weight `"heavy"` | Must be a number | Same message for sugar |
 | Weight −1 or −4 | Cannot be negative | Same message |
-| Liquid weight above the 10 gal line plus 8 lb | Rejected. Tag ice if it is frozen | — |
+| Liquid weight above the 5 gal line plus 8 lb | Rejected. Tag ice if it is frozen | — |
 | Ice tagged and weight 200 lb | Rejected. Even ice has a ceiling | — |
 | Temperature −40°F or 120°F | Must be between −30°F and 90°F | Same message |
 | Timestamp 10 minutes ahead | Rejected as future | — |
@@ -57,7 +59,7 @@ A warm afternoon is normal. An alert waits until the heat has lasted.
 | 30°F / 36°F / missing temperature (client) | Safe / watch / safe |
 | One 50°F sample (client) | Elevated, not yet critical |
 | Six hours above 40°F (client) | Critical, "Collect or discard" |
-| Net weight at the 10 gal line minus 4 lb | `Full Bucket` warning |
+| Net weight at the 5 gal line minus 10 lb | `Full Bucket` warning |
 | Same weight with ice tagged | The description says ice can sit above the liquid line |
 | Gross weight under half the tare (0.4 lb on a 2 lb bucket) | Critical `Tipped` |
 | Gross 12 lb, tare 2 lb | Net 10 lb |
@@ -86,7 +88,7 @@ A run needs a night below 32°F and a day back above it.
 | 0.3 in of rain on a 45°F thaw | More volume (about 1.68 gal) and thinner sugar (about 2.05%) |
 | Today is a run and yesterday was not | Flow change `up` |
 | Today is not a run and yesterday was | Flow change `down`, summary says there is no run |
-| 10 gallons | 86 lb, using 8.6 lb per gallon |
+| 5 gallons | 41.7 lb, using 8.34 lb per gallon |
 | Historic day at 20°F / 45°F for one tree | Modeled weight stays at or above the bucket tare, and flow stays under 2.6 gal |
 
 Windows are built in `America/New_York`, including the daylight-saving shift.

@@ -1,5 +1,7 @@
 # Deploying to RLES
 
+[Operations](operations.md) · [RLES host setup](../deploy/rit/README.md) · [Configuration](configuration.md)
+
 The `Deploy to RLES` workflow runs manually from `main`. It runs backend and
 frontend CI on GitHub-hosted runners, then runs the deploy job on the
 organization self-hosted runner group `rles-deploy`, with the `rles` label.

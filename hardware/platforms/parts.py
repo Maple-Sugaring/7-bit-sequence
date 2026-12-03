@@ -303,7 +303,7 @@ def tray_geometry():
 
 def hx711_tray():
     """Open-topped box screwed under the base; the plywood is its lid. Open face at z=oz."""
-    (ix, iy, iz), (ox, oy, oz), screws = tray_geometry()
+    (ix, iy, _), (ox, oy, oz), screws = tray_geometry()
     part = box(-ox, -oy, 0, ox, oy, oz) - box(-ix / 2, -iy / 2, P.TRAY_WALL, ix / 2, iy / 2, oz + 1)
     for sx in (-1, 1):
         x0, x1 = sorted((sx * ox, sx * (ox + 12)))

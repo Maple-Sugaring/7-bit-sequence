@@ -1,6 +1,8 @@
 # Maple Sugaring API
 
-Express API for the RIT sugarbush: three taps (Alumni House, Chabad House, Red Barn), sap readings, alerts, shifts, weather, and Google sign-in.
+Express API for the RIT sugarbush: campus stands at Alumni House, Chabad House, and Red Barn, sap readings, alerts, shifts, weather, and Google sign-in.
+
+[Project docs](../../docs/README.md) · [Architecture](../../docs/architecture.md) · [Backend overview](../../docs/backend.md)
 
 The browser calls `http://<host>:8080/api/...`. nginx strips `/api` before the request reaches Express, so this process mounts routes at the root (`/metrics`, not `/api/metrics`).
 
@@ -33,6 +35,4 @@ A route may call a repository directly when the use case is one query. It calls 
 
 ## Boot
 
-`src/server.js` loads `.env`, runs `migrations/*.sql` in filename order, promotes `BOOTSTRAP_ADMIN_EMAILS` to Admin, loads historic weather if `weather_days` is empty, then listens. Postgres down fails `/health` with 503. Redis down is logged and the API serves SQL directly.
-
-Containers talk to each other by Compose service name: `db`, `cache`, and `api`. `PUBLIC_API_URL` and `PUBLIC_WEB_URL` are the browser-facing host, used only for Google redirect URIs.
+See the [backend overview](../../docs/backend.md) for migration order, seed cleanup, caching, and Live/Test data. See [configuration](../../docs/configuration.md) for browser-facing OAuth URLs and service addresses.

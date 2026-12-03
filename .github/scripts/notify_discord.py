@@ -17,9 +17,6 @@ def main():
     repository = os.environ["GITHUB_REPOSITORY"]
     actor = os.environ["GITHUB_ACTOR"]
     sha = event["after"]
-    compare_url = event.get("compare") or (
-        f"{base_url}/{repository}/compare/{event['before']}...{sha}"
-    )
 
     payload = {
         "content": (

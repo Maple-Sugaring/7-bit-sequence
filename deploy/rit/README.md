@@ -1,5 +1,7 @@
 # RIT server deploy (maplesugaring01.webdev.gccis.rit.edu)
 
+[Workflow and runner setup](../../docs/deploy-rles.md) · [Operations](../../docs/operations.md)
+
 The RIT VM runs the Docker stack and polls `origin/main` every minute; a new commit triggers `git merge --ff-only` and `docker compose up -d --build`.
 
 ## One-time setup on the VM

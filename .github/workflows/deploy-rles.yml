@@ -142,7 +142,7 @@ jobs:
           "${compose[@]}" build api web
           "${compose[@]}" up -d --no-deps api web
 
-          for attempt in $(seq 1 30); do
+          for _ in $(seq 1 30); do
             if curl --fail --silent --show-error http://127.0.0.1/deployment.json -o /tmp/rles-deployment.json \
               && curl --fail --silent --show-error http://127.0.0.1/deployment.txt -o /tmp/rles-deployment.txt; then
               if grep -Fq "\"commit\":\"$deploy_sha\"" /tmp/rles-deployment.json \
