@@ -6,15 +6,15 @@ Snapshot of `main` at [`eee2a2c`](https://github.com/Maple-Sugaring/7-bit-sequen
 
 | Item | Evidence |
 | --- | --- |
-| [`KpiCard.jsx`](../Maple-Sugar-FE/src/components/charts/KpiCard.jsx) and [`gauge.jsx`](../Maple-Sugar-FE/src/components/gauge.jsx) | Knip found no callers in the frontend entries, lazy routes, or tests. The gauge owns the only import of [`gauge.css`](../Maple-Sugar-FE/src/css/gauge.css). |
-| Frontend `dashboard.css`, `header.css`, `notifications.css`, and `table.css` | No imports or stylesheet links in tracked source. [Styles directory](../Maple-Sugar-FE/src/css) |
-| [`login.css`](../Maple-Sugar-FE/src/css/login.css) | No application import. The [color token test](../Maple-Sugar-FE/test/colorTokens.test.js) still reads it. |
-| Frontend `@mui/x-data-grid` | Declared in the [frontend manifest](../Maple-Sugar-FE/package.json) with no tracked source references outside dependency metadata. |
-| Frontend `@mui/x-charts` | The [unreferenced gauge](../Maple-Sugar-FE/src/components/gauge.jsx) is its only source consumer. |
-| Backend `dayjs` | Declared in the [backend manifest](../Maple-Sugar-BE/package.json) with no backend import or CLI use. The frontend has its own active dependency. |
+| Frontend `KpiCard.jsx` and `gauge.jsx` | No callers in the frontend entries, lazy routes, tests, or deployed file-based handlers. Removed both components and the gauge stylesheet. |
+| Frontend `dashboard.css`, `header.css`, `notifications.css`, and `table.css` | No imports or stylesheet links in tracked source. Removed. |
+| Frontend `login.css` | No application import. The [color token test](../Maple-Sugar-FE/test/colorTokens.test.js) named it in an allowlist. Removed the stylesheet and that entry. |
+| Frontend `@mui/x-data-grid` | No source imports or tooling consumers. Removed from the frontend manifest and lockfile. |
+| Frontend `@mui/x-charts` | Used only by the removed gauge and its Vite prebundle entry. Removed the entry and dependency. |
+| Backend `dayjs` | No backend imports or CLI use. Removed from the backend manifest and lockfile. The frontend has active `dayjs` imports. |
 | [`calendarRedirectUri`](../Maple-Sugar-BE/src/config.js#L122) | The property is only declared. Sign-in and Calendar reauthorization use the main OAuth callback. |
 | CAD parameters `M6_CSK_D`, `M8_TNUT_D`, `PILOT_D`, `V3_RING_TOP`, and `WIRE_HOLE_D` | Vulture flagged these and a tracked-source search found only their definitions. [CAD parameters](../hardware/platforms/params.py) |
-| [`societies` table](../Maple-Sugar-BE/migrations/001_baseline.sql#L110) | The only SQL reference is its creation. External queries and deployed data were outside this audit. |
+| `societies` table | The baseline migration was its only SQL reference. The [retirement migration](../Maple-Sugar-BE/migrations/028_drop_unused_societies.sql) drops the empty, unreferenced table when it can obtain an exclusive lock. |
 
 ## Exports without detected consumers
 
@@ -73,4 +73,4 @@ The transport selector accesses [`setAuthToken`](../Maple-Sugar-FE/src/data/apiC
 
 ## Lint cleanup
 
-The Python notifier computed a compare URL it never sent. The CAD tray builder unpacked an unused height, and the deployment retry loops assigned unused counters. The patch removes or discards those local values. The modules, dependencies, public endpoints, migrations, and export candidates listed above remain available.
+The Python notifier computed a compare URL it never sent. The CAD tray builder unpacked an unused height, and the deployment retry loops assigned unused counters. The patch removes or discards those local values. The confirmed component, stylesheet, and dependency removals are recorded above. The remaining export findings are candidates for separate review.

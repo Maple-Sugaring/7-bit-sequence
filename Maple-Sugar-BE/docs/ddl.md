@@ -180,7 +180,7 @@ Key/value. `report_interval_seconds` is the sugarbush-wide interval copied onto 
 
 ### `societies`
 
-Present from the baseline DDL. The API does not read it.
+The baseline created this table for society names. The [retirement migration](../migrations/028_drop_unused_societies.sql) drops it when empty and free of database dependencies. It preserves the table when it contains rows, has dependencies, or is locked by another transaction.
 
 ## `sap_season(timestamptz)`
 
