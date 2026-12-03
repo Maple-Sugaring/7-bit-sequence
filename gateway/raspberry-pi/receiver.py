@@ -13,7 +13,6 @@ from typing import Any, Callable
 import requests
 import serial
 
-
 HISTORY_LIMIT = 200
 MAX_TRACKED_NODES = 200
 POST_ATTEMPTS = 3

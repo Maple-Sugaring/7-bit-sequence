@@ -1,7 +1,7 @@
 """Package only runtime source; credentials and Terraform state never enter releases."""
 import argparse
-from pathlib import Path
 import tarfile
+from pathlib import Path
 
 parser = argparse.ArgumentParser()
 parser.add_argument("output", type=Path)

@@ -1,6 +1,7 @@
 #!/bin/bash
 set -euo pipefail
 umask 077
+# shellcheck source=/dev/null
 source /opt/maple/config/host.env
 cd /opt/maple/current
 compose=(docker compose --env-file /opt/maple/config/compose.env -f docker-compose.yml -f terraform/compose.production.yml)
