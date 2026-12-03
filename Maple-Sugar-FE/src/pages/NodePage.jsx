@@ -78,7 +78,7 @@ export function NodePage() {
     setDone(null);
     await flagNode(Number(nodeId), {
       type,
-      description: notes.trim() || (type === 'Spill' ? 'Bucket spilled. Needs a manual check.' : 'Ice in the bucket. Weight may sit above 10 gallons.'),
+      description: notes.trim() || (type === 'Spill' ? 'Bucket spilled. Needs a manual check.' : 'Ice in the bucket. Weight may sit above 5 gallons.'),
     });
     setDone(type === 'Spill' ? 'Spill reported.' : 'Freezing reported.');
   });
@@ -177,8 +177,8 @@ export function NodePage() {
                 {gallons == null
                   ? 'No weight yet'
                   : gallons > 10
-                    ? `${gallons.toFixed(1)} gal · past 10 gal because the sap froze`
-                    : `${gallons.toFixed(1)} of 10 gal`}
+                    ? `${gallons.toFixed(1)} gal · past 5 gal because the sap froze`
+                    : `${gallons.toFixed(1)} of 5 gal`}
                 {estimate ? ` · about ${estimate.syrupGallons.toFixed(2)} gal syrup, using ${basisLabel(estimate)}` : ''}
                 {node?.Recorded_At ? ` · ${dateTime(node.Recorded_At)}` : ''}
               </Typography>
