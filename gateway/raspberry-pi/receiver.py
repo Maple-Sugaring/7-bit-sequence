@@ -333,6 +333,18 @@ class PacketStore:
             }
 
 
+def gateway_log_line(text: str) -> str | None:
+    """A timestamped log line for non-JSON serial output from the gateway.
+
+    The Heltec prints radio trouble (RX CRC FAIL, RX FAIL err ...) as plain
+    text. Those lines used to be dropped, so a lost packet left no trace here.
+    """
+    text = text.strip()
+    if not text:
+        return None
+    return f"[gw {utc_millis()}] {text}"[:300]
+
+
 def line_packet(text: str) -> dict[str, Any] | None:
     """Return a packet for a JSON line. Plain-text logs are ignored."""
     if not text.startswith("{"):
@@ -442,6 +454,9 @@ def read_lines(
         text = raw.decode("utf-8", errors="replace").strip()
         packet = line_packet(text)
         if packet is None:
+            note = gateway_log_line(text)
+            if note:
+                print(note, flush=True)
             continue
         command = process_packet(packet, forward, token, api_url, gateway_code)
         if command:
