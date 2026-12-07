@@ -46,7 +46,7 @@ function GatewayButton() {
   return (
     <Button
       variant="outlined"
-      href="http://maplegate.device.rit.edu:8080/"
+      href="http://maplegatewlan.device.rit.edu:8080/"
       target="_blank"
       rel="noopener noreferrer"
       endIcon={<OpenInNewIcon />}
