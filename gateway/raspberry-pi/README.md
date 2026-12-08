@@ -36,7 +36,7 @@ The banner should move from **Waiting for packets** to **Link up** once a node O
 After the page shows the registered node codes:
 
 1. Put the server ingest secret in `.env` as `GATEWAY_INGEST_TOKEN`. Do not commit that file.
-2. Set `MAPLE_API_URL` to the deployment's public `/api/ingest` URL. For RLES see [Pointing the Raspberry Pi at it](../../deploy/rit/README.md#pointing-the-raspberry-pi-at-it).
+2. Set `MAPLE_API_URL=https://maplesugaring01.webdev.gccis.rit.edu/api/ingest`.
 3. Set `FORWARD_TO_SERVER=1`.
 4. Leave `GATEWAY_CODE=GW-ALUMNI` unless these nodes were registered on another Pi.
 5. Restart `python3 app.py`, or `sudo systemctl restart maple-gateway.service` when running as a service.

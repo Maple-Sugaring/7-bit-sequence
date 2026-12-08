@@ -11,6 +11,27 @@ flowchart LR
   Web["React web app"] <-->|JSON over HTTPS| API
 ```
 
+| Folder | What it is |
+| --- | --- |
+| `Maple-Sugar-FE/` | React + Vite web app (Material UI, RIT theme) |
+| `Maple-Sugar-BE/` | Express API with Postgres, Redis and Google sign-in |
+| `firmware/` | PlatformIO firmware for the Heltec WiFi LoRa 32 V3 nodes and gateway |
+| `gateway/raspberry-pi/` | Pi app that reads the gateway over USB and POSTs to `/api/ingest` |
+| `terraform/` | EC2 production deployment (Caddy, Compose, S3 backups) |
+| `docs/` | Architecture, setup, operations, configuration, troubleshooting, handoff |
+
+## What the app does
+
+Sign-in is Google OAuth, limited to invited accounts on `g.rit.edu` and `rit.edu` by default. Pages are gated by role:
+
+| Role | Access |
+| --- | --- |
+| Admin | Everything: users, schedule management, data edits |
+| Student | Dashboard, recording, readings table, alerts, claiming shifts |
+| MSS | Dashboard and readings table (with CSV export) for outreach review |
+
+Main routes: `/dashboard`, `/map`, `/deploy`, `/schedule`, `/collection`, `/table`, `/notifications`, `/profile`, `/tutorials`, plus Admin-only `/admin` (admins also get shift management on `/schedule`). The full list is in [docs/frontend.md](docs/frontend.md).
+
 ## Quick start
 
 - **Explore the UI.** Use Node 22.13+ on the Node 22 line, or Node 24+. In `Maple-Sugar-FE`, run `npm ci`. Copy [the frontend env example](Maple-Sugar-FE/.env.example) to `.env.local`, set `VITE_API_MODE=mock`, then run `npm run dev`. Open `http://localhost:5173` and choose a demo role under **Sign in**.

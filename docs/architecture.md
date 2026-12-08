@@ -57,7 +57,7 @@ flowchart LR
   Split -->|Other paths| Mock
 ```
 
-`VITE_API_MODE` selects a browser transport at build time. The API also has a separate, persisted **Production Mode / Test Mode** site setting. In `http` mode both use PostgreSQL. Test mode includes demo devices and scoped records. New device and manual readings use the active mode at first save. A duplicate retry keeps its original mode. See [frontend data modes](frontend.md#data-modes) and [backend data modes](backend.md#live-and-test-data).
+`VITE_API_MODE` (`http`, `hybrid` or `mock`) is the only switch between the real API and the mock; `hybrid` sends auth, profile, notifications and schedule to the real API and keeps sensor data mock. Details in [frontend.md](frontend.md).
 
 ## Data flow for a sensor reading
 

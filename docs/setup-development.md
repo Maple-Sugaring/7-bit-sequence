@@ -89,4 +89,4 @@ VITE values are baked in at image build time. After changing `VITE_*` rebuild: `
 | | `npm run smoke` | `scripts/smoke.js` with `.env.test`. |
 | | `npm run check-ingest [-- <baseUrl>]` | Posts one sample to a running API and reads it back (needs `GATEWAY_INGEST_TOKEN` and `JWT_SECRET` in `.env`). Defaults to `http://localhost:8080/api`. |
 
-The default test commands need no PostgreSQL, Redis or Google account. See [backend testing](../Maple-Sugar-BE/docs/testing.md) for the opt-in PostgreSQL integration suite. See [hardware](hardware.md) and [Pi gateway setup](../gateway/raspberry-pi/README.md) for their checks.
+Tests need no Postgres, Redis, or Google (`test/env.js` sets fake values). Details: `Maple-Sugar-BE/docs/testing.md`.

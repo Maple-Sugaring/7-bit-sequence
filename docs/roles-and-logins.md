@@ -43,8 +43,10 @@ Navigation (`Maple-Sugar-FE/src/routes/navigation.js`) shows an item when the ro
 | Sugar Woods | `/table` | `view_data_table` | yes | yes | yes |
 | Notifications | `/notifications` | `view_alerts` | yes | yes | no |
 | Admin | `/admin` | `manage_users` | yes | no | no |
+| Profile | `/profile` | none | yes | yes | yes |
+| Tutorials | `/tutorials` | `view_guides` | yes | yes | yes |
 
-Profile and Tutorials are available to all signed-in roles. See the [route guide](frontend.md#pages) and [route declarations](../Maple-Sugar-FE/src/routes/AppRoutes.jsx).
+Also routed: `/nodes/:nodeId` (a tree's detail page, `view_dashboard`), `/feedback` (mock mode only), and the public `/`, `/login`, `/auth/callback`, `/privacy`. Legacy paths redirect (`/input` and `/record` to `/collection`, `/alerts` to `/notifications`, `/data` to `/table`, `/nodes` and `/deployed` to `/deploy`, `/schedule/manage` and `/schedule-admin` to `/schedule`, `/guides` to `/tutorials`).
 
 After sign-in, a remembered route reopens when the role can visit it. The default landing page for all three roles is The Bush (`/dashboard`).
 
