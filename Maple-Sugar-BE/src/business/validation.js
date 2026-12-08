@@ -67,7 +67,7 @@ export function validateReading(reading) {
       errors.Weight = 'Weight cannot be negative.';
     } else {
       // Gross weight includes a couple of pounds of bucket. Ice may exceed the
-      // 10 gallon liquid line; a liquid reading that heavy is a unit slip
+      // configured liquid line; a liquid reading that heavy is a unit slip
       // unless the ice tag is on.
       const ice = Boolean(reading.Ice_Present);
       const ceiling = (ice ? ICE_CAPACITY_LB : BUCKET_CAPACITY_LB) + 8;

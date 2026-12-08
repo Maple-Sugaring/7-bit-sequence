@@ -1,80 +1,60 @@
 # Architecture
 
+[Docs index](README.md) · [Frontend](frontend.md) · [Backend](backend.md) · [Hardware](hardware.md)
+
 ## System overview
 
-Sap is collected in buckets that hang from load cells. Each bucket has a Heltec WiFi LoRa 32 V3 "node". Nodes radio their weight over LoRa to a Heltec "gateway" board that is plugged into a Raspberry Pi by USB. The Pi posts each reading to the API. Students and instructors use the web app to watch buckets, log collections, claim shifts, and manage hardware.
+Load cells and Heltec nodes measure gross bucket weight. A Heltec gateway receives LoRa packets and writes JSON lines over USB serial. The Raspberry Pi handles HTTP forwarding and hosts a separate diagnostics dashboard. This lets the field nodes transmit over radio while the Pi connects to the server over IP.
 
 ```mermaid
 flowchart LR
-  subgraph Field
-    N1[Heltec node<br/>HX711 load cell] -- LoRa 915.125 MHz --> GW[Heltec gateway]
-    N2[Heltec node] -- LoRa --> GW
-    GW -- USB serial JSON lines --> PI[Raspberry Pi<br/>gateway/raspberry-pi]
-  end
-  PI -- "HTTPS POST /api/ingest<br/>X-Gateway-Token" --> NGINX
-  subgraph Server["Docker Compose stack"]
-    NGINX[web: nginx + React build<br/>:8080] -- "/api/* (prefix stripped)" --> API[api: Express :3000]
-    API --> DB[(Postgres 17)]
-    API -.optional.-> REDIS[(Redis 7)]
-  end
-  Browser[Browser] --> NGINX
-  API --> GOOGLE[Google OAuth + Calendar]
-  API --> OWM[OpenWeather]
-  API -.optional.-> ALERTS[SMTP email / Twilio SMS]
-  Browser -. "Web Serial (Chrome/Edge)" .-> N1
+  Node["Load cell, HX711, Heltec node"] -->|LoRa| Gateway["Heltec gateway"]
+  Gateway -->|USB serial JSON| Pi["Pi receiver and status page"]
+  Pi -->|POST /api/ingest| Web["nginx"]
+  Browser["Browser"] <-->|UI and /api| Web
+  Web -->|Express paths| API["Express API"]
+  API --> Postgres[("PostgreSQL")]
+  API -.-> Redis[("Optional Redis cache")]
+  API --> Google["Google OAuth and Calendar"]
+  API -.-> Weather["OpenWeather"]
+  API -.-> Mail["Email and SMS providers"]
 ```
 
-The browser also talks directly to a node over USB: the Deploy page uses Web Serial to flash firmware and name a board. See [deploy-and-flasher.md](deploy-and-flasher.md).
-
-## Repository layout
-
-| Path | What it is |
-| --- | --- |
-| `Maple-Sugar-FE/` | React 19 + Vite + Material UI app. Served by nginx in production. |
-| `Maple-Sugar-BE/` | Express 5 API, SQL migrations, tests. |
-| `firmware/heltec-v3-node/` | PlatformIO project for the sap node (environments `node_001`, `node_002`, `field`). |
-| `firmware/heltec-v3-gateway/` | PlatformIO project for the receiving board (`gateway`). |
-| `firmware/hx711-test/` | Bench sketch for the load cell amplifier (`heltec_v3`). |
-| `gateway/raspberry-pi/` | Python Flask app plus serial reader that forwards to `/ingest`. |
-| `docker-compose.yml` | `db`, `cache`, `api`, `web` services. |
-| `.github/` | CI workflows and the Discord notifier. |
-| `Maple-Sugar-FE/public/firmware/` | Prebuilt field firmware that the web flasher downloads. |
-| `.claude/launch.json` | Local Claude Code preview config (mock-mode frontend on port 5174). Untracked, with absolute paths for one machine. |
+[Hardware wiring and packet formats](hardware.md) · [Pi setup](../gateway/raspberry-pi/README.md) · [RLES deployment](deploy-rles.md)
 
 ## Request path
 
 ```mermaid
 sequenceDiagram
-  participant B as Browser
-  participant N as nginx (web)
-  participant A as Express (api)
-  participant D as Postgres
-  B->>N: GET /api/metrics (cookie maple_session)
-  N->>A: GET /metrics (prefix stripped)
-  A->>A: attachUser, requireCapability
-  A->>D: SQL (Redis read-through where cached)
-  A-->>B: JSON
+  participant Browser
+  participant Proxy as nginx or Vite
+  participant API as Express
+  participant DB as PostgreSQL
+  Browser->>Proxy: GET /api/metrics with session cookie
+  Proxy->>API: GET /metrics
+  API->>API: Check user, capability, and data mode
+  API->>DB: Query readings on cache miss
+  DB-->>API: Rows
+  API-->>Proxy: JSON
+  Proxy-->>Browser: JSON
 ```
 
-`/api` is stripped by nginx in Docker (`Maple-Sugar-FE/nginx.conf.template`) and by the Vite proxy in development (`Maple-Sugar-FE/vite.config.js`). Mounting routes under `/api` inside Express would produce `/api/api/...`.
+The [nginx template](../Maple-Sugar-FE/nginx.conf.template) and [Vite proxy](../Maple-Sugar-FE/vite.config.js) strip the public `/api` prefix. Express validates input and authorizes requests. Routes call services for multi-step work and can call repositories directly for simple queries. Repositories own SQL and map results to the [JSON contract](../Maple-Sugar-BE/docs/dal.md#mappers).
 
-## Backend layers
+Google OAuth signs in provisioned users. The API issues a short-lived access JWT and an opaque refresh token. The browser can renew the session through `POST /api/auth/refresh`. The API stores only hashes of session refresh tokens. Calendar uses a separate, encrypted Google refresh token. See [roles and logins](roles-and-logins.md) and [HTTP auth](../Maple-Sugar-BE/docs/api.md#auth).
 
-```
-routes/ -> services/ -> repositories/ -> db (pg)
-              \-> business/ (pure rules, shared logic with the UI)
-         cache/ (Redis read-through, optional)   auth/ (JWT + Google OAuth)
-```
+## Frontend transports and test data
 
-Details in [backend.md](backend.md). A route may call a repository directly when the work is a single query.
-
-## Frontend layers
-
-```
-pages/ -> services/ (hooks, orchestration) -> data/repositories -> data/apiClient
-                                                                     |-> httpTransport (fetch, /api)
-                                                                     '-> mockTransport (in-memory seed)
-business/ (roles, validation, sugar/yield rules)   context/ (auth)   hardware/ (Web Serial flasher)
+```mermaid
+flowchart LR
+  UI["Pages and hooks"] --> Service["Services"]
+  Service --> Repo["Repositories"]
+  Repo --> Client["API client"]
+  Client -->|http| HTTP["Express API"]
+  Client -->|mock| Mock["In-memory fixtures"]
+  Client -->|hybrid| Split["Route by request path"]
+  Split -->|Auth, profile, notifications, schedule, users, roles| HTTP
+  Split -->|Other paths| Mock
 ```
 
 `VITE_API_MODE` (`http`, `hybrid` or `mock`) is the only switch between the real API and the mock; `hybrid` sends auth, profile, notifications and schedule to the real API and keeps sensor data mock. Details in [frontend.md](frontend.md).
@@ -83,37 +63,29 @@ business/ (roles, validation, sugar/yield rules)   context/ (auth)   hardware/ (
 
 ```mermaid
 sequenceDiagram
-  participant Node
-  participant GW as Gateway Heltec
-  participant Pi
-  participant API
-  Node->>GW: LoRa {"Node_Code","Weight","Battery_Percent"}
-  GW->>Pi: USB line + {"...","Signal_Rssi"}
-  Pi->>API: POST /ingest {Gateway_Code, Readings:[{...,Recorded_At}]}
-  API->>API: validate, store metric, update node, derive alerts
-  API-->>Pi: 201 {Accepted:[{..., Desired_Interval_Seconds}]}
-  Pi->>GW: INTERVAL <code> <seconds> (if site setting differs)
-  GW->>Node: LoRa {"Node_Code","Interval_Seconds"}
+  participant Node as Heltec node
+  participant Gateway as Heltec gateway
+  participant Pi as Raspberry Pi
+  participant API as Express ingest
+  participant DB as PostgreSQL
+  Node->>Gateway: LoRa weight, battery, or fault
+  Gateway->>Pi: USB JSON line with RSSI
+  Pi->>API: POST /api/ingest with gateway token
+  alt Database reachable
+    API->>DB: Record live telemetry and update device health
+    API-->>Pi: Accepted readings and device directives
+    opt Interval or calibration directive
+      Pi->>Gateway: Serial command
+      Gateway->>Node: LoRa command
+    end
+  else Database temporarily unavailable
+    API->>API: Spool batch to disk for replay
+    API-->>Pi: 202 Buffered
+  end
 ```
 
-Weight is gross pounds (bucket included). Air temperature is never sent by hardware; it comes from OpenWeather.
+Weight is gross pounds. The UI uses the bucket tare when it needs net sap weight. Ambient weather comes from the weather service. See the [ingest contract](../Maple-Sugar-BE/docs/api.md#sensor-ingest) and [calibration workflow](hardware.md#calibration-from-the-app).
 
-## Background work in the API
+## Background work
 
-Started in `Maple-Sugar-BE/src/services/housekeeping.js`, first run 15 seconds after boot:
-
-| Job | Interval | What it does |
-| --- | --- | --- |
-| Live weather poll | 10 min | Calls OpenWeather, may raise Sap Run and harsh-weather alerts. |
-| Downed-node check (`nodeWatch.js`) | 5 min | Raises Node Offline (silent 45+ min or never reported) and Missed Readings (silent for two report intervals) for tracked, non-maintenance nodes. |
-| Ingest buffer replay | 1 min | Replays batches spooled to `Maple-Sugar-BE/data/ingest-buffer.jsonl` while Postgres was unreachable. |
-
-On boot (`server.js`) the API runs migrations, runs `clearSeededData`, promotes `BOOTSTRAP_ADMIN_EMAILS` to Admin, loads historic weather if `weather_days` is empty, connects Redis (optional), then listens.
-
-## Security model in brief
-
-- No password login against the real API. Google OAuth only, restricted to `ALLOWED_EMAIL_DOMAINS`, and only invited users may sign in.
-- Session is a signed JWT in the `maple_session` cookie. The API re-reads the user on every request.
-- Authorization is capability based. The frontend copy of the matrix hides UI; the API copy is the control. See [roles-and-logins.md](roles-and-logins.md).
-- Sensor ingest uses a shared secret (`GATEWAY_INGEST_TOKEN`), not a user session. Unset means the route answers 503.
-- nginx adds security headers (`Maple-Sugar-FE/security-headers.conf`); Express uses `helmet`.
+[Housekeeping](../Maple-Sugar-BE/src/services/housekeeping.js) polls weather every 10 minutes, checks node health and shift reminders every 5 minutes, and checks buffered readings and alert escalations every minute. It first runs these jobs 15 seconds after startup. Reading retention first runs after 5 minutes, then every 6 hours. PostgreSQL is required for normal operation. Redis is a read-through cache and the API falls back to SQL when it is unavailable.

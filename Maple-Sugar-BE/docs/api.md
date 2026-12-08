@@ -1,8 +1,10 @@
 # HTTP API
 
+[Backend reference](README.md) · [Request flow](../../docs/architecture.md#request-path) · [Roles](../../docs/roles-and-logins.md)
+
 Paths below are what Express sees. From a browser behind nginx, prefix them with `/api`.
 
-Session is the `maple_session` JWT cookie. Send cookies (`credentials: 'include'`). A bearer token in `Authorization` is also accepted. Responses are JSON. Errors are:
+The `maple_session` cookie carries the access JWT, and `maple_refresh` renews it. Send cookies (`credentials: 'include'`). A bearer token in `Authorization` is also accepted. Responses are JSON. Errors are:
 
 ```json
 { "message": "…", "code": "VALIDATION", "details": { "Field": "…" } }
@@ -32,7 +34,7 @@ Zod runs in `routes/schemas.js` before a handler uses the body.
 | --- | --- |
 | Admin | Every capability, including creating users and shift assignment. |
 | Student | Dashboard, Sugar Woods, export, record, alerts, schedule, claim shifts, flag a node. |
-| MSS | Dashboard, Sugar Woods, export, guides. No recording and no schedule. |
+| MSS | Dashboard, Sugar Woods, export, guides, and device deployment. |
 
 The check is `requireCapability` / `requireAnyCapability` in `middleware/authenticate.js`. The UI hides buttons with the same matrix; the API is the control.
 
@@ -40,20 +42,18 @@ The check is `requireCapability` / `requireAnyCapability` in `middleware/authent
 
 | Method | Path | Auth | |
 | --- | --- | --- | --- |
-| GET | `/auth/google` | Public | Redirects to Google. Identity scopes only. |
-| GET | `/auth/google/callback` | Public | Sets the session cookie. If Calendar is not connected, redirects into the Calendar consent step. |
-| GET | `/auth/google/calendar` | Session | Incremental Calendar consent (`calendar.events`, `calendar.freebusy`). |
-| GET | `/auth/google/calendar/callback` | Session | Stores the refresh token and backfills claimed shifts. |
+| GET | `/auth/google` | Public | Redirects to Google for sign-in and Calendar consent. |
+| GET | `/auth/google/callback` | Public | Sets access and refresh cookies. Saves the encrypted Calendar token when granted. |
+| GET | `/auth/google/calendar` | Session | Calendar reauthorization using the same callback. |
 | DELETE | `/auth/calendar` | Session | Drops the refresh token. |
 | GET | `/auth/session` | Public | `null` when signed out, otherwise `{ token, user }`. |
-| POST | `/auth/logout` | Public | Clears the cookie. |
+| POST | `/auth/refresh` | Refresh cookie | Rotates the refresh token and issues a new access JWT. |
+| POST | `/auth/logout` | Public | Revokes the presented refresh session and clears cookies. |
+| POST | `/auth/logout-all` | Session | Revokes all refresh sessions for this user. |
 
 There is no password login. An admin must invite the email first. Allowed domains come from `ALLOWED_EMAIL_DOMAINS`.
 
-Redirect URIs must match `PUBLIC_API_URL`:
-
-- `{PUBLIC_API_URL}/auth/google/callback`
-- `{PUBLIC_API_URL}/auth/google/calendar/callback`
+Register `{PUBLIC_API_URL}/auth/google/callback` with Google. See [configuration](../../docs/configuration.md#api).
 
 ## Health and reference
 
@@ -75,6 +75,12 @@ Redirect URIs must match `PUBLIC_API_URL`:
 | GET | `/nodes` | Dashboard or nodes | All nodes. |
 | GET | `/nodes/board` | Dashboard or nodes | The tracked taps with latest reading and bucket. `Sugar_Percent` and `Sugar_Measured_At` are the last sugar a student tested on that tree this sap season (null if none), not the newest row's value. Sensor rows carry no sugar. |
 | GET | `/nodes/:id` | Dashboard or nodes | |
+| POST | `/nodes` | Deploy nodes | Register a tree and its bucket. |
+| PATCH | `/nodes/:id/details` | Deploy nodes | Update provisioning details and location. |
+| DELETE | `/nodes/:id` | Deploy nodes | Remove a deployed node. |
+| POST | `/nodes/:id/tap` | Deploy nodes | Record a tap or untap. |
+| GET | `/nodes/lifecycle` | Admin | List sensor lifecycle records. |
+| POST | `/nodes/:id/lifecycle` | Admin | Record a sensor lifecycle event. |
 | PATCH | `/nodes/:id` | Admin | Name, stand, status, battery, location. |
 | POST | `/nodes/:id/flag` | Flag node | `{ type, description }` creates an alert. |
 | POST | `/nodes/:id/actions` | Session, then a finer check | `{ Action, Notes }`. |
@@ -83,7 +89,7 @@ Redirect URIs must match `PUBLIC_API_URL`:
 | POST | `/nodes/:id/calibration` | Deploy nodes | `{ Action: "tare" }` or `{ Action: "calibrate", Pounds }` (0.5 to 400). 202 with the queued command. Replaces a request still waiting. |
 | DELETE | `/nodes/:id/calibration` | Deploy nodes | Cancels the waiting command so the next ingest reply no longer carries it. 200 with the node's latest command: the cancelled one, or the settled one when the node answered first. A node that already heard the downlink may still apply it. |
 
-A calibration command has `CommandID`, `Action`, `Pounds`, `Status` (`pending` → `sent` → `done` or `failed`, or `cancelled` when replaced or cancelled), `Counts_Per_Lb` (what the node reported), and the times. It reaches the node through the ingest reply below. See `docs/hardware.md#calibration-from-the-app`.
+A calibration command has `CommandID`, `Action`, `Pounds`, `Status` (`pending` → `sent` → `done` or `failed`, or `cancelled` when replaced or cancelled), `Counts_Per_Lb` (what the node reported), and the times. It reaches the node through the ingest reply below. See [hardware calibration](../../docs/hardware.md#calibration-from-the-app).
 
 `Action`:
 
@@ -99,7 +105,7 @@ A calibration command has `CommandID`, `Action`, `Pounds`, `Status` (`pending` �
 | GET | `/metrics/retention` | Edit (admin) | Retention policy, raw and aggregate row counts, table sizes, estimated bytes saved, the last 10 runs. |
 | POST | `/metrics/retention/run` | Edit (admin) | Runs the retention job now. Body `{ "dryRun": true }` reports `Rows_Eligible` and `Periods_Affected` and changes nothing. 409 `RETENTION_BUSY` while another run holds the lock, 409 `RETENTION_DISABLED` when retention is off. |
 | POST | `/metrics` | Record | Manual reading. `Recorded_By` is the session, not the body. |
-| PATCH | `/metrics/:id` | Edit (admin) | Cannot change `NodeID`. Stamps `Corrected_At` and `Corrected_By_UserID`. |
+| PATCH | `/metrics/:id` | Session with `Can_Overwrite_Measurements` | Uses `Expected_Revision` and `Correction_Reason`, preserves `NodeID`, stamps correction metadata, and records an audit event. A stale revision returns 409 `STALE_MEASUREMENT`. |
 
 Body fields: `NodeID`, `BucketID`, `Recorded_At`, `Weight`, `Temperature`, `Sugar_Percent`, `Weather_Conditions`, `Ice_Present`.
 
@@ -146,7 +152,7 @@ Name the gateway with `Gateway_Code` (`GW-ALUMNI`, `GW-CHABAD`, `GW-BARN`). Name
 
 Air temperature is not accepted here. It comes from OpenWeather. A `Temperature` field on the body is ignored, and the stored row leaves temperature null.
 
-One reading may be the body itself, or several may sit in `Readings` (at most 32). A body that fails shape checks (no node, no weight, no time) is 422 and stores nothing. A reading that names an unknown node, a node on another Pi, or a weight the bucket rules reject is listed in `Rejected` and does not drop the rest of the batch. HTTP 201 when at least one new row was stored, 200 when every success was a duplicate, 422 when nothing was stored. Success bodies include `Accepted` and `Rejected`. The bucket on that tree is attached server-side.
+One reading may be the body itself, or several may sit in `Readings` (at most 32). A body that fails shape checks (missing node or time, or neither weight nor a supported fault) is 422 and stores nothing. A reading that names an unknown node, a node on another Pi, or a weight the bucket rules reject is listed in `Rejected` and does not drop the rest of the batch. HTTP 201 when at least one new row was stored, 200 for accepted repeats or fault-only packets, 422 when no reading is accepted. A batch spooled during a PostgreSQL outage returns 202 and `Buffered: true`. Success bodies include `Accepted` and `Rejected`. The bucket on that tree is attached server-side.
 
 Each `Accepted` item carries `Desired_Interval_Seconds` (the node's configured interval) and, while a calibration is waiting, `Command: { Command_Id, Action: "TARE" | "CAL", Pounds }` for the Pi to radio to the node. A reading (weight or fault) may carry `Command_Id`, `Command_Ok` (0/1 or boolean), and `Counts_Per_Lb`; a matching id settles that command, and it is not sent again.
 
@@ -167,7 +173,7 @@ A stored reading updates the node's `last_seen`, battery, and RSSI, and marks th
 }
 ```
 
-Liquid buckets reject gross weight above about 10 gallons plus tare slack. Ice may go to about 14 gallons. A full net weight raises a Full Bucket alert. Weight far below tare raises Tipped. Spoilage still requires a temperature on the reading, which an ingest row does not have.
+The validation limits are 5 gallons for liquid and 6 gallons with ice, plus the gross-weight allowance. See [thresholds](business.md#thresholdsjs). A full net weight raises a Full Bucket alert. Weight far below tare raises Tipped. Spoilage still requires a temperature on the reading, which an ingest row does not have.
 
 ## Alerts
 
@@ -221,7 +227,7 @@ The collection form's save. Body:
 | PATCH | `/schedule/slots/:id` | Manage | Task, stand, times, capacity, `Is_Complete`. |
 | DELETE | `/schedule/slots/:id` | Manage | Removes Calendar events for assignees. |
 | GET | `/schedule/availability` | View schedule | Free two-hour windows from Google free/busy. 409 if Calendar is not connected. |
-| POST | `/schedule/slots/:id/claim-time` | Claim | `{ Starts_At, Ends_At }`. Suggestions are optional. The window must be in the future, 30 minutes to 6 hours, within three weeks, and not on top of a busy block. |
+| POST | `/schedule/slots/:id/claim-time` | Claim | `{ Starts_At, Ends_At }`. Choose a current suggested window. The route rechecks Google free/busy before saving. |
 | POST | `/schedule/slots/:id/signup` | Claim | Body `{ userId }` optional. Students can only sign themselves up. The slot must already have times. |
 | POST | `/schedule/slots/:id/withdraw` | Claim | |
 
@@ -238,7 +244,7 @@ The collection form's save. Body:
 }
 ```
 
-A full-bucket alert is not required. The student is signed up immediately. Calendar sync runs after the response and does not block it. Overlap with another shift for that student rolls the new slot back.
+A full-bucket alert is not required. The student is signed up immediately. The API attempts Calendar sync after saving the assignment and before responding. Sync failures are logged without rolling back the assignment. Overlap with another shift for that student rolls the new slot back.
 
 ## Weather
 
@@ -260,6 +266,12 @@ Harsh alerts: Extreme Cold (low at or below 0°F), Hard Freeze (day stays at or 
 | POST | `/users/invite` | Admin | `{ email, roleId, firstName, lastName, accountExpiry }`. Duplicate email is 422. |
 | PATCH | `/users/:id` | Admin | Role, names, email, `Is_Active`, `Account_Expiry` (ISO time, or null for no end). An admin cannot demote or deactivate themselves. |
 | DELETE | `/users/:id` | Admin | Cannot delete yourself. |
+| GET | `/profile` | Session | Own profile and preferences. |
+| PATCH | `/profile` | Session | Update names, pronouns and email preferences. |
+| POST | `/notifications/test` | Admin | Send a test email through the configured provider. |
+| GET | `/audit-events` | Admin | Page through audit records with `before` and `limit`. |
+| GET | `/settings/data-mode` | Dashboard | Return the site's `production` or `test` mode. |
+| PATCH | `/settings/data-mode` | Admin | Set `{ mode }` for the deployment. |
 | GET | `/settings` | Dashboard | `{ Report_Interval_Seconds, Report_Interval_Minutes }`. |
 | PATCH | `/settings` | Admin | `{ Report_Interval_Seconds }` from 10 to 86400, or `{ Report_Interval_Minutes }` from 1 to 1440. Copied onto every node. |
 

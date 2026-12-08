@@ -165,8 +165,8 @@ export function DashboardPage() {
                           gallons == null
                             ? 'No weight yet'
                             : gallons > 10
-                              ? `${gallons.toFixed(1)} gal · past 10 gal because the sap froze`
-                              : `${gallons.toFixed(1)} of 10 gal`
+                              ? `${gallons.toFixed(1)} gal · past 5 gal because the sap froze`
+                              : `${gallons.toFixed(1)} of 5 gal`
                         }
                         color={bucketMeterColor(fill)}
                       />
@@ -247,7 +247,7 @@ export function DashboardPage() {
                 2026 Weight
               </Typography>
               <Typography variant="body2" color="text.secondary">
-                Gallons of sap in each 10 gallon bucket. Sugar content is the Brix reading from collection.
+                Gallons of sap in each 5 gallon bucket. Sugar content is the Brix reading from collection.
               </Typography>
             </Box>
             <Button variant="outlined" onClick={() => navigate('/table')}>

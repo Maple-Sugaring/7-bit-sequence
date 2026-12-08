@@ -39,7 +39,7 @@ jobs:
           jq -n --arg instance "$INSTANCE_ID" --arg command "$command" \
             '{InstanceIds:[$instance],DocumentName:"AWS-RunShellScript",TimeoutSeconds:1200,Parameters:{commands:[$command],executionTimeout:["1200"]}}' > command.json
           id=$(aws ssm send-command --cli-input-json file://command.json --query Command.CommandId --output text)
-          for attempt in $(seq 1 120); do
+          for _ in $(seq 1 120); do
             sleep 10
             if ! aws ssm get-command-invocation --command-id "$id" --instance-id "$INSTANCE_ID" > result.json 2>/dev/null; then continue; fi
             status=$(jq -r .Status result.json)

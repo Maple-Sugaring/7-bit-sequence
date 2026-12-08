@@ -1,5 +1,7 @@
 # Handoff: mock-mode demo on EC2
 
+This is a historical demo proposal for the retired EC2 setup. Current demo options are in the [sponsor demo guide](../DEMO.md). The [RLES guide](deploy-rles.md) describes the field deployment.
+
 Audience: Oliver. Goal: a public demo of the frontend in **mock mode** (sample data, role picker, no backend) on its own EC2 host, built the same way as the production host in `terraform/`.
 
 **Status: nothing in this document has been built or applied.** Sections 2 to 5 are a spec written from reading `terraform/main.tf`, `terraform/scripts/*`, `terraform/compose.production.yml` and `.github/workflows/deploy-ec2.yml`. Treat the file contents as a starting point and validate them (`terraform validate`, `docker compose config`) before use.

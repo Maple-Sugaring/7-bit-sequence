@@ -1,6 +1,6 @@
-# Handoff status
+# Maintainer handoff
 
-## Docs sync marker
+[Docs index](README.md) · [Local setup](setup-development.md) · [Operations](operations.md)
 
 The pages in `docs/` were last fully synced to commit:
 

@@ -1,4 +1,4 @@
-# Frontend (`Maple-Sugar-FE`)
+# Frontend
 
 ## Pages and routes
 

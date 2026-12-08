@@ -1,80 +1,44 @@
 # Deployment and operations
 
-## Deploy with Docker Compose
+[Docs index](README.md) · [Configuration](configuration.md) · [Troubleshooting](troubleshooting.md)
 
-```bash
-cp Maple-Sugar-BE/.env.example Maple-Sugar-BE/.env     # fill in; see configuration.md
-docker compose up --build -d
-docker compose ps
-curl http://localhost:8080/api/health
-```
+## Choose the stack
 
-Startup order (enforced by health checks): `db` healthy, `cache` started, `api` healthy (runs migrations, clears seed fixtures, promotes bootstrap admins, loads historic weather on first run), then `web`. The only published port is `8080` (nginx). Postgres and Redis are not exposed to the host.
-
-Production values to set in `Maple-Sugar-BE/.env`:
-
-- `PUBLIC_API_URL` and `PUBLIC_WEB_URL` to the public browser URL (for example `https://<host>/api` and `https://<host>`). Register matching redirect URIs in Google Cloud Console.
-- A strong `JWT_SECRET`, `GATEWAY_INGEST_TOKEN`, Google client credentials, `OPENWEATHER_API_KEY`.
-- Optionally SMTP and Twilio for critical alerts.
-- TLS is not terminated by this compose file. **TODO**: document the reverse proxy or host used for the production URL (`https://maplesugaring01.webdev.gccis.rit.edu` is the ingest URL in the Pi config; the hosting setup is not described in the repo).
-
-Update an existing deployment:
-
-```bash
-git pull
-docker compose up --build -d      # migrations apply automatically on api start
-```
-
-Changing any `VITE_*` value requires rebuilding the web image.
-
-Data: Postgres lives in the `postgres_data` volume. `docker compose down` keeps it; `docker compose down -v` deletes it. **TODO**: no backup procedure is documented or scripted.
-
-The compose file is written to also run on a Raspberry Pi 5 (the web Dockerfile comments mention Debian on Pi 5). **TODO**: confirm the actual production host.
+| Environment | Procedure |
+| --- | --- |
+| Local development | Use the [base Compose stack](setup-development.md#option-3-docker-compose) at `http://localhost:8080`. |
+| RIT field deployment | Use the [RLES runner workflow](deploy-rles.md) with [host configuration and the Compose overlay](../deploy/rit/README.md). RIT terminates public TLS upstream of nginx. |
+| Sponsor demo | Use [mock or hybrid setup](../DEMO.md). The [Vercel workflow](../.github/workflows/deploy-vercel-mock.yml) builds the standalone mock frontend. |
+| Historical EC2 stack | See the [retired Terraform deployment](../terraform/README.md) for its manual workflow and backup procedures. |
 
 ## Health and logs
 
-- `GET /health` returns `{status, database, cache, uptimeSeconds}`. 200 when Postgres answers (Redis down is degraded, still 200), 503 when Postgres is down.
-- `docker compose logs -f api` shows pino JSON logs. `/health` requests are not logged.
-- Gateway status: the Deploy page lists each gateway with a status chip; ingest sets `last_ping` and Online.
+- Request `/api/health` through nginx. Express serves `/health` and reports `status`, `database`, `cache`, and `uptimeSeconds`. PostgreSQL failure returns 503. A Redis outage degrades caching and can still return 200.
+- Run `docker compose ps` and `docker compose logs -f api`. On RLES, include the [overlay and env-file flags](deploy-rles.md#deploy) with each command.
+- For RLES, compare `/deployment.json` with the intended Git SHA. Use an image rebuild for any `VITE_*` change.
+- PostgreSQL data lives in the `postgres_data` volume. `docker compose down` preserves this volume. Adding `-v` deletes it.
 
 ## Operating the hardware
 
-1. Register the gateway on Deploy (code matches the Pi's `GATEWAY_CODE`).
-2. Add each tree, flash its board from Chrome (see [deploy-and-flasher.md](deploy-and-flasher.md)), tare with PRG.
-3. On the Pi set `GATEWAY_INGEST_TOKEN` (same as the server), `FORWARD_TO_SERVER=1`, restart. Verify with the Pi page, then the dashboard.
-4. `npm run check-ingest -- <baseUrl>` in `Maple-Sugar-BE` confirms the ingest route end to end.
+1. Register a gateway on Deploy with the same code as `GATEWAY_CODE` on the Pi.
+2. Add each tree and [flash its board](deploy-and-flasher.md). Tare with the platform empty. Follow the [load cell calibration flow](hardware.md#calibration-from-the-app) when using a known test weight.
+3. Confirm the Pi sees node packets, then configure [API forwarding](../gateway/raspberry-pi/README.md#run). Check the app for readings and inspect the Pi status page when a device stops reporting.
+4. Use Admin for sensor lifecycle and recovery. The Deploy page controls node reporting intervals, which are returned to the Pi on ingest and relayed to the node.
 
-Admins can change the sugarbush-wide report interval (`PATCH /settings`) and per-node intervals on Deploy; the server pushes the desired interval back through the Pi and gateway to the node.
+The [check-ingest script](../Maple-Sugar-BE/scripts/check-ingest.js) writes a sample reading. Use it against a development target with a configured test node.
 
 ## CI
 
-All workflows are in `.github/workflows/` and use Node 22.
+| Workflow | What runs |
+| --- | --- |
+| [Frontend CI](../.github/workflows/frontend-ci.yml) | ESLint, Vitest, Vite build. Runs on every PR plus matching pushes. |
+| [Backend CI](../.github/workflows/backend-ci.yml) | Environment sync, ESLint, Node tests on backend changes. |
+| [Deploy to RLES](../.github/workflows/deploy-rles.yml) | Manual dispatch from `main`. Checks the commit on hosted runners, deploys from the RLES runner. |
+| [Deploy mock to Vercel](../.github/workflows/deploy-vercel-mock.yml) | Publishes a mock build on qualifying pushes to `main`. |
+| [Discord main-push notification](../.github/workflows/discord-main-push.yml) | Runs the Python notifier when `main` changes. |
 
-| Workflow | Triggers | Jobs |
-| --- | --- | --- |
-| `backend-ci.yml` "Backend CI" | push to `main`/`backend` and PRs touching `Maple-Sugar-BE/**` (or the workflow) | `npm run check-env`; `npm run lint`; `npm test`. |
-| `frontend-ci.yml` "Frontend CI" | push to `main`/`backend` touching `Maple-Sugar-FE/**`; every pull request (it is a required check on `main`) | `npm run lint`; `npm test`; `npm run build`. |
-| `discord-main-push.yml` "Notify Discord on main push" | push to `main` | Runs `.github/scripts/notify_discord.py`. |
-
-Firmware builds and the Pi app are not built or tested in CI.
+Run native firmware tests and Pi tests using the [hardware guide](hardware.md) and [gateway README](../gateway/raspberry-pi/README.md).
 
 ## Discord notification on push to main
 
-Posts one message per push to `main` (not PRs or other branches) with the repository, the actor, and a link to the commit (`[<7-char sha>](.../commit/<sha>)`). Mentions are disabled (`allowed_mentions.parse = []`). The script sets a custom `User-Agent` because Discord rejected the default (commit `408580f`).
-
-Setup (`.github/discord-notifications.md`):
-
-1. In Discord: channel settings, Integrations, Webhooks, create a webhook, copy the URL.
-2. In GitHub: Settings, Secrets and variables, Actions, new repository secret `DISCORD_WEBHOOK_URL`.
-3. The next push to `main` posts. If nothing appears, check the Actions run. Without the secret the script exits with an instruction to set it.
-
-Treat the webhook URL as a secret. The script reports only an HTTP status or "network error" on failure.
-
-## Security checklist before going live
-
-- `JWT_SECRET` and `GATEWAY_INGEST_TOKEN` generated fresh, not shared in chat or committed.
-- Google OAuth client secret rotated if it was ever shared.
-- `ALLOWED_EMAIL_DOMAINS` set as intended; `BOOTSTRAP_ADMIN_EMAILS` reviewed (those accounts become Admin on every boot).
-- Remove `Maple-Sugar-FE/.vscode/github-accounts.json` from the repository (it contains GitHub account identifiers and a session id; see [HANDOFF.md](HANDOFF.md)).
-- Do not build the web image with `VITE_API_MODE=mock` for production (it would show mock logins and use fixtures).
-- The compose database credentials (`maple`/`maple`) are only reachable on the internal Docker network; change them if that network is ever exposed.
+Configure `DISCORD_WEBHOOK_URL` in repository Actions secrets using the [Discord workflow guide](../.github/discord-notifications.md). The workflow links to the pushed commit and disables mentions. Check the Actions log if the webhook fails.

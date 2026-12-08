@@ -10,6 +10,7 @@ from receiver import (
     build_ingest_body,
     downlink_command,
     forward_status,
+    gateway_log_line,
     line_packet,
     parse_reading,
     process_packet,
@@ -129,6 +130,18 @@ class ProcessPacketTest(unittest.TestCase):
         packet = line_packet('{"Node_Code":"NODE-001","Weight":1}')
         process_packet(packet, True, "", "url", "GW")
         self.assertIn("GATEWAY_INGEST_TOKEN is empty", packet["forward"]["detail"])
+
+
+class GatewayLogLineTest(unittest.TestCase):
+    def test_radio_errors_are_kept_with_a_timestamp(self) -> None:
+        line = gateway_log_line("RX CRC FAIL packet dropped")
+        self.assertRegex(line, r"^\[gw \d{4}-\d{2}-\d{2}T[\d:.]+Z\] RX CRC FAIL packet dropped$")
+
+    def test_blank_lines_are_skipped(self) -> None:
+        self.assertIsNone(gateway_log_line(""))
+
+    def test_long_lines_are_trimmed(self) -> None:
+        self.assertLessEqual(len(gateway_log_line("x" * 1000)), 300)
 
 
 if __name__ == "__main__":

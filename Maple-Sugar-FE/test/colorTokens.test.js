@@ -12,7 +12,6 @@ const RAW_COLORS_ALLOWED = new Set([
   'theme/ritColors.js',
   'theme/tokens.js',
   'index.css',
-  'css/login.css',
   'pages/LandingPage.jsx',
   'pages/LoginPage.jsx',
   'pages/PrivacyPage.jsx',

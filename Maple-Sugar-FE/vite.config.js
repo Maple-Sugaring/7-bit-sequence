@@ -17,7 +17,6 @@ export default defineConfig({
       '@mui/material/styles',
       '@mui/x-date-pickers/LocalizationProvider',
       '@mui/x-date-pickers/AdapterDayjs',
-      '@mui/x-charts/Gauge',
       // MUI still `import PropTypes from 'prop-types'`. If these CJS helpers
       // are not pre-bundled, Vite serves the raw files and the client dies
       // with "does not provide an export named 'default'" — a white screen.

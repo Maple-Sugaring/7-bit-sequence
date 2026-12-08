@@ -1,6 +1,6 @@
 # Changelog
 
-Reconstructed from `git log` (newest first). There are no release tags or version numbers. Dates are commit dates.
+Selected project milestones in reverse chronological order. See [the Git history](https://github.com/Maple-Sugaring/7-bit-sequence/commits/main/) for the full record.
 
 | Date | Commit | Change |
 | --- | --- | --- |
@@ -64,6 +64,5 @@ Reconstructed from `git log` (newest first). There are no release tags or versio
 | 2026-09-17 | `fd45927` | Remove `node_modules`, add to `.gitignore`. |
 | 2026-09-02 | `334322c` | Initial commit with `README.txt`. |
 
-## Unmerged remote work
 
 See [HANDOFF.md](HANDOFF.md#open-branches-with-work-not-in-main): `#61_Complete_Invalid-input,device-fault_and_admin_recovery_workflows`, `106-bulk-add-students` and `issue-54/consistent-timestamps` have work not in `main`.

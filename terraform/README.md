@@ -1,5 +1,7 @@
 # EC2 backup deployment (retired)
 
+See the [RLES deployment guide](../docs/deploy-rles.md) for the current field stack.
+
 The AWS deployment was fully removed on October 7, 2026. Its EC2 instance,
 EBS data, S3 backups and Terraform state, SSM parameters, and IAM resources were
 deleted. This Terraform remains as a manual backup deployment definition. To
@@ -60,9 +62,8 @@ and Docker Desktop running the existing local Postgres container.
    and renews its certificate automatically. Verify `/` and `/api/health` over
    HTTPS before directing devices to the server.
 8. In the existing Google OAuth web client, add this JavaScript origin:
-   `https://ritmaplesugaring.privatedns.org`, and these authorized redirect URIs:
-   `https://ritmaplesugaring.privatedns.org/api/auth/google/callback` and
-   `https://ritmaplesugaring.privatedns.org/api/auth/google/calendar/callback`.
+   `https://ritmaplesugaring.privatedns.org`, and register the callback
+   `https://ritmaplesugaring.privatedns.org/api/auth/google/callback`.
 9. Set the physical Pi's `MAPLE_API_URL` to
    `https://ritmaplesugaring.privatedns.org/api/ingest` and restart its gateway.
    Preserve its existing ingest token, which matches the backend's local env.
